@@ -15,7 +15,12 @@
     ?lat=53.725&lon=-1.863   centre point           (default: Halifax, UK)
     ?radius=15               range in nautical miles (1 to 100)
     ?name=Halifax            label under the radar
-    ?view=poster             gallery (default), poster, board or radar
+    ?view=NAME               gallery (default), splitflap, led, poster, radar, duo, routemap,
+                             track, departures, board, flightmap, runway, tower, cockpit, blueprint,
+                             spotter, kids, or auto to rotate through them all
+    ?every=3                 minutes on each view when rotating (default 3)
+    ?track=EZY12AB           flight for the track view, by callsign, wherever it is
+    ?who=Papa                name to show for that flight: "Papa lands in 2 h 5 min"
     ?sky=day                 fix the poster sky: day, dusk or night (default: the real one)
     ?mode=closest            stay on the nearest aircraft instead of cycling
     ?demo=1                  sample flights, no network
@@ -25,10 +30,11 @@
     ?feed=URL                your own readsb-format JSON feed, tried first.
                              {lat} {lon} {radius} in the URL are filled in.
 
-  Change view with the left and right arrow keys, keys 1 to 4, or the buttons that
-  appear when the cursor moves. Double-click, or press F, for full screen.
+  Change view with the left and right arrow keys, a swipe, or the buttons that appear
+  when the cursor moves. A turns rotation on or off. Double-click, or F: full screen.
 
   Data: adsb.lol (ODbL), AvioADSB (CC BY-NC 4.0, non-commercial), hexdb.io, adsbdb.com.
+  Coastlines: Natural Earth, loaded from cdn.jsdelivr.net by the map views.
   adsb.lol and hexdb.io are read through the public relay proxy.cors.dev.
 -->
 <style>
@@ -197,12 +203,51 @@
   #blips2 .blip path { fill: #a3a29e; transform: scale(.42); }
   #blips2 .blip.on path { fill: var(--ink); transform: scale(.72); }
 
+  /* ---------- Scenes: the other styles, each drawn as one SVG sheet ---------- */
+  .art { --sea: #c3dbe4; --land: #f4f1e4; --coast: #a9b8b4; --rule: #cfc6b4; --card: #fbf8f0; --red: #b8272f; --amber: #d9962a; --green: #2f7a55; --blue: #2c5a9c; }
+  .art.dusk { --sea: #b9a9bb; --land: #f3e0cd; --coast: #97809a; --rule: #dcc6b4; --card: #fdf3e6; }
+  .art.night { --sea: #0b1230; --land: #1d2850; --coast: #3a4a80; --rule: #2a2e42; --card: #10142a; --red: #e4575c; --amber: #e3ab4d; --green: #58b088; --blue: #6c9be0; }
+  .scene > .art > svg { display: block; width: 100%; height: 100%; font-variant-numeric: tabular-nums; }
+  .art .o { stroke: #1f1c1a; stroke-width: 2.4; stroke-linejoin: round; }
+  .art.night .o { stroke: #080a14; }
+  .art.bare { background: #000; --type: #f4f3ef; --soft: #a3a29e; --rule: #30302d; --amber: #e0a458; --card: #101010; }
+  .halo { paint-order: stroke; stroke: var(--land); stroke-width: 7px; stroke-linejoin: round; }
+  .view.one > .art, .view.one > .led { transition: opacity .55s ease; }
+  .swapping .view.one > .art, .swapping .view.one > .led { opacity: 0; }
+  .needle { transition: transform 1.2s cubic-bezier(.3, .1, .2, 1); }
+
+  .art.blue { background: #174a94; --type: #eaf1ff; --soft: #b9cdf0; }
+  .art.blue.night { background: #0b2654; }
+  .blue svg path, .blue svg rect, .blue svg circle, .blue svg ellipse { fill: none; }
+  .blue svg .o, .blue.night svg .o { stroke: #eaf1ff; stroke-width: 1.5; }
+  .blue svg svg [stroke] { stroke: #b9cdf0; }
+  .blue svg svg text { fill: none; stroke: #b9cdf0; stroke-width: .4; }
+
+  .led { position: absolute; top: 50%; left: 50%; width: 96rem; height: 54rem; margin: -27rem 0 0 -48rem; }
+  .led canvas { display: block; width: 100%; height: 100%; }
+
+  /* Split-flap, one aircraft */
+  .sf { padding: 4.2rem 5.2rem 0; }
+  .sf .top { margin-bottom: 1.8rem; }
+  .sf .big .flap { width: 9rem; height: 12.4rem; margin-right: .6rem; border-radius: .7rem; font-size: 9.6rem; line-height: 12.4rem; font-weight: 700; }
+  .sf .big .flap::after { height: .3rem; margin-top: -.15rem; }
+  .sf .cities { display: flex; font-size: 2rem; color: var(--mid); height: 3.6rem; line-height: 3.4rem; white-space: nowrap; }
+  .sf .cities p { width: 38.4rem; }
+  .sf .line { display: flex; align-items: center; font-size: 2.1rem; white-space: nowrap; }
+  .sf .line .set { margin-right: 1.4rem; }
+  .sf .line span { color: var(--mid); }
+  .sf .plane { width: 62rem; height: 20.3rem; margin: -2.6rem 0 -2.2rem 8rem; transition: opacity .55s ease; }
+  .swapping .sf .plane { opacity: 0; }
+  .sf .gauges { display: flex; justify-content: space-between; }
+
   /* ---------- View switcher: appears with the cursor ---------- */
-  #views { position: absolute; z-index: 5; bottom: 1.2rem; left: 50%; transform: translateX(-50%); display: flex; padding: .4rem; border-radius: 2.4rem; background: #1b1b1a; opacity: 1; transition: opacity .5s ease; }
+  #views { position: absolute; z-index: 5; bottom: 1.2rem; left: 50%; transform: translateX(-50%); width: 84rem; display: flex; flex-wrap: wrap; justify-content: center; padding: .6rem; border-radius: 1.4rem; background: #1b1b1a; transition: opacity .5s ease; }
   .idle #views { opacity: 0; pointer-events: none; }
-  #views button { border: 0; background: none; color: var(--mid); font: inherit; font-size: 1.4rem; padding: .55rem 1.6rem; border-radius: 2rem; cursor: pointer; }
+  #views button { border: 0; background: none; color: #c4c3be; font: inherit; font-size: 1.4rem; padding: .55rem 1.3rem; border-radius: 1rem; cursor: pointer; }
   #views button:focus-visible { outline: .15rem solid var(--ink); }
   #views button.on { background: var(--ink); color: #000; }
+  #toast { position: absolute; z-index: 4; left: 50%; bottom: 1.6rem; transform: translateX(-50%); padding: .7rem 2rem; border-radius: 1rem; background: #1b1b1a; font-size: 1.8rem; opacity: 0; transition: opacity .4s ease; pointer-events: none; }
+  .idle #toast.on { opacity: 1; }
 
   /* ---------- Phones held upright: for setting up, not the main event ---------- */
   @media (max-aspect-ratio: 1/1) {
@@ -211,7 +256,9 @@
     .middle { flex-direction: column; align-items: flex-start; }
     .radar { margin: 7rem auto 0; }
     .cell p { font-size: 2.9rem; }
-    #poster, #board, #scope { zoom: .735; }
+    #poster, #board, #scope, .scene { zoom: .735; }
+    #views { font-size: 2rem; }
+    #views button { font-size: 2.6rem; padding: 1rem 1.6rem; }
     .cell i { margin-left: .5rem; font-size: 1.7rem; }
   }
   @media (prefers-reduced-motion: reduce) {
@@ -342,9 +389,8 @@
 
 </div>
 
-<nav id="views" aria-label="Views">
-  <button value="gallery">Gallery</button><button value="poster">Poster</button><button value="board">Board</button><button value="radar">Radar</button>
-</nav>
+<nav id="views" aria-label="Views"></nav>
+<div id="toast" role="status"></div>
 
 <script>
 /* Written without ?. and ?? so that older Samsung and LG TV browsers can run it. */
@@ -508,24 +554,29 @@
     });
   }
 
+  function readPlane(a, now) {
+    var hex = String(a.hex || '').toLowerCase();
+    if (!hex || !isNum(a.lat) || !isNum(a.lon)) return null;
+    if (!isNum(a.alt_baro) || a.alt_baro <= 0) return null;       // "ground" or missing
+    if (/^C/.test(a.category || '') || a.t === 'TWR') return null; // vehicles and masts
+    var age = (isNum(a.seen_pos) ? a.seen_pos : 0) * 1000;
+    if (age > 60000) return null;
+    return {
+      hex: hex, lat: a.lat, lon: a.lon, t: now - age,
+      call: String(a.flight || '').trim().toUpperCase(),
+      reg: String(a.r || ''), type: String(a.t || ''), desc: String(a.desc || ''), owner: String(a.ownOp || ''),
+      alt: a.alt_baro, rate: isNum(a.baro_rate) ? a.baro_rate : (isNum(a.geom_rate) ? a.geom_rate : 0),
+      gs: a.gs, track: isNum(a.track) ? a.track : a.true_heading,
+      squawk: String(a.squawk || ''), cat: String(a.category || ''), shown: 0
+    };
+  }
   function ingest(list) {
     var now = Date.now(), fresh = {};
     list.forEach(function (a) {
-      var hex = String(a.hex || '').toLowerCase();
-      if (!hex || !isNum(a.lat) || !isNum(a.lon)) return;
-      if (!isNum(a.alt_baro) || a.alt_baro <= 0) return;       // "ground" or missing
-      if (/^C/.test(a.category || '') || a.t === 'TWR') return; // vehicles and masts
-      var age = (isNum(a.seen_pos) ? a.seen_pos : 0) * 1000;
-      if (age > 60000) return;
-      var old = planes[hex] || {};
-      fresh[hex] = {
-        hex: hex, lat: a.lat, lon: a.lon, t: now - age,
-        call: String(a.flight || '').trim().toUpperCase(),
-        reg: a.r || '', type: a.t || '', desc: a.desc || '', owner: a.ownOp || '',
-        alt: a.alt_baro, rate: isNum(a.baro_rate) ? a.baro_rate : (isNum(a.geom_rate) ? a.geom_rate : 0),
-        gs: a.gs, track: isNum(a.track) ? a.track : a.true_heading,
-        squawk: a.squawk || '', cat: a.category || '', shown: old.shown || 0
-      };
+      var p = readPlane(a, now);
+      if (!p) return;
+      p.shown = (planes[p.hex] || {}).shown || 0;
+      fresh[p.hex] = p;
     });
     planes = fresh;
     Object.keys(planes).forEach(function (h) { enrich(planes[h]); });
@@ -748,9 +799,9 @@
   }
 
   // Draws nose-left in a 640 x 210 box. Only fixed text and colours go in, never feed data.
-  var drawn = 0;
+  var drawn = 0, tag = '';
   function planeSVG(shape, lv, name, east) {
-    var id = 'k' + (++drawn), b = lv.b || W, tail = lv.t, main = typeof tail === 'string' ? tail : tail[0];
+    var id = tag + 'k' + (++drawn), b = lv.b || W, tail = lv.t, main = typeof tail === 'string' ? tail : tail[0];
     var out = '', label = '', cy = 138;
     function path(d, fill, extra) { return '<path d="' + d + '" fill="' + fill + '" ' + (extra || 'class="o"') + '/>'; }
     function f(n) { return Math.round(n * 10) / 10; }
@@ -869,18 +920,60 @@
   }
 
   // ------------------------------------------------------------------ views
-  var VIEWS = { gallery: 'flight', poster: 'poster', board: 'board', radar: 'scope' }, NAMES = Object.keys(VIEWS);
-  var VIEW = VIEWS[Q.get('view')] ? Q.get('view') : store.get('overhead.view');
-  if (!VIEWS[VIEW]) VIEW = 'gallery';
+  // name: [element, label]. Elements that are not in the page yet are made here.
+  var ALL = {
+    gallery: ['flight', 'Gallery'], splitflap: ['v-splitflap', 'Split-Flap'], led: ['v-led', 'LED board'], poster: ['poster', 'Poster'], radar: ['scope', 'Radar'], duo: ['v-duo', 'Duo'],
+    routemap: ['v-routemap', 'Route map'], track: ['v-track', 'Track a flight'], departures: ['v-departures', 'Departures'], board: ['board', 'Flap board'], flightmap: ['v-flightmap', 'Flight map'], runway: ['v-runway', 'Runway'],
+    tower: ['v-tower', 'Tower'], cockpit: ['v-cockpit', 'Cockpit'], blueprint: ['v-blueprint', 'Blueprint'], spotter: ['v-spotter', 'Spotter card'], kids: ['v-kids', 'Kids']
+  };
+  var STILL = { radar: 1, duo: 1, departures: 1, board: 1, flightmap: 1, runway: 1, tower: 1 };   // show everything at once, so no cycling
+  var NAMES = Object.keys(ALL), VIEWS = {}, BASE = {};
+  NAMES.forEach(function (n) {
+    var id = VIEWS[n] = ALL[n][0], made = !$(id), b = document.createElement('button');
+    if (made) {
+      var m = document.createElement('main');
+      m.id = id;
+      $('stage').insertBefore(m, $('standby'));
+    }
+    BASE[n] = 'view' + (made ? ' scene' : '') + (STILL[n] ? '' : ' one') + (n === 'splitflap' ? ' sf' : '');
+    $(id).className = BASE[n];
+    b.value = n;
+    b.textContent = ALL[n][1];
+    $('views').appendChild(b);
+  });
+  var autoButton = document.createElement('button');
+  autoButton.value = 'auto';
+  autoButton.textContent = 'Auto-rotate';
+  $('views').appendChild(autoButton);
+
+  var asked = Q.get('view'), saved = store.get('overhead.view');
+  var AUTO = asked ? asked === 'auto' : !!store.get('overhead.auto'), EVERY = num('every', 3, .1, 1440) * 60000, autoAt = Date.now(), toastTimer;
+  var VIEW = NAMES.indexOf(asked) >= 0 ? asked : NAMES.indexOf(saved) >= 0 ? saved : 'gallery';
   function setView(v) {
     VIEW = v;
+    autoAt = Date.now();
     store.set('overhead.view', v);
     boardKey = '';
     markView();
+    toast(ALL[v][1]);
     render();
   }
+  function setAuto(on) {
+    AUTO = on;
+    autoAt = Date.now();
+    store.set('overhead.auto', on);
+    markView();
+    toast(on ? 'Auto-rotate on' : 'Auto-rotate off');
+  }
+  function stepView(n) { setView(NAMES[(NAMES.indexOf(VIEW) + n + NAMES.length) % NAMES.length]); }
+  function toast(s) {
+    text('toast', s);
+    $('toast').className = 'on';
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { $('toast').className = ''; }, 1800);
+  }
   function markView() {
-    [].forEach.call($('views').children, function (b) { b.className = b.value === VIEW ? 'on' : ''; });
+    [].forEach.call($('views').children, function (b) { b.className = b.value === VIEW || (AUTO && b.value === 'auto') ? 'on' : ''; });
   }
 
   // Board: seven rows of split-flap tiles.
@@ -954,18 +1047,533 @@
     text('sNearText', 'Nearest: ' + d.name + (d.from ? ', ' + d.from.code + ' to ' + d.to.code : ''));
   }
 
+  // ------------------------------------------------------------------ scenes
+  // Each scene draws on a 1848 x 997 sheet. Anything from a feed goes through esc().
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function tx(x, y, size, s, o) {      // o: a anchor, b weight, c colour, w widest allowed, k class
+    o = o || {};
+    return '<text x="' + x + '" y="' + y + '" font-size="' + size + '" fill="' + (o.c || 'var(--type)') + '" font-weight="' + (o.b || 400) + '"' +
+      (o.a ? ' text-anchor="' + o.a + '"' : '') + (o.w ? ' data-w="' + o.w + '"' : '') + (o.k ? ' class="' + o.k + '"' : '') + '>' + esc(s) + '</text>';
+  }
+  function bx(x, y, w, h, fill, more) { return '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" fill="' + fill + '" ' + (more || '') + '/>'; }
+  function ln(x1, y1, x2, y2, c, w, more) { return '<path d="M' + x1 + ' ' + y1 + 'L' + x2 + ' ' + y2 + '" stroke="' + (c || 'var(--type)') + '" stroke-width="' + (w || 3) + '" fill="none" ' + (more || '') + '/>'; }
+  var SOFT = { c: 'var(--soft)' };
+  function soft(o) { o.c = 'var(--soft)'; return o; }
+  function feet(p) { return Math.round(p.alt).toLocaleString('en-GB') + ' ft'; }
+  function knots(p) { return isNum(p.gs) ? Math.round(p.gs) + ' kts' : 'speed unknown'; }
+  function phase(p) { return p.rate >= 200 ? 'climbing' : p.rate <= -200 ? 'descending' : 'level'; }
+  function phaseColour(p) { return p.rate >= 200 ? 'var(--amber)' : p.rate <= -200 ? 'var(--blue)' : 'var(--green)'; }
+  function mark(p) { return p.rate >= 200 ? ' ▲' : p.rate <= -200 ? ' ▼' : ''; }
+  function east(p) { return isNum(p.track) && p.track % 360 < 180; }
+  function live(now) { return (DEMO ? 'Demo, ' : 'Live, ') + timeFmt.format(now); }
+  function header(left, now) { return tx(70, 78, 34, left, { b: 600, w: 1300 }) + tx(1778, 78, 34, live(now), { a: 'end', b: 600 }) + ln(70, 104, 1778, 104); }
+  function drawing(p, d, x, y, w, face) {
+    return planeSVG(d.shape, livery(p.call), d.title, face === undefined ? east(p) : face)
+      .replace('<svg ', '<svg x="' + x + '" y="' + y + '" width="' + w + '" height="' + Math.round(w * 210 / 640) + '" overflow="visible" ');
+  }
+  function inkOf(lv) {                 // the first livery colour dark enough to read on paper
+    var all = [lv.n].concat(lv.t, lv.b).filter(function (c) {
+      var m = /^#(..)(..)(..)$/.exec(c || '');
+      return m && parseInt(m[1], 16) * .3 + parseInt(m[2], 16) * .59 + parseInt(m[3], 16) * .11 < 145;
+    });
+    return all[0] || 'var(--type)';
+  }
+  function skyBands(h) {
+    var s = '';
+    for (var i = 0; i < 5; i++) s += bx(0, Math.floor(i * h / 5), 1848, Math.ceil(h / 5) + 1, 'var(--s' + (i + 1) + ')');
+    return s;
+  }
+  function cloud(x, y, k) { return '<path transform="translate(' + x + ' ' + y + ') scale(' + k + ')" fill="var(--cloud)" d="M22 56a18 18 0 0 1 2-36 30 30 0 0 1 54-8 24 24 0 0 1 36 12 16 16 0 1 1 14 32z"/>'; }
+  var ABOVE = 'M0-22c3 0 4 6 4 13l20 13v6l-20-6-1 11 7 6v4l-10-3-10 3v-4l7-6-1-11-20 6v-6l20-13c0-7 1-13 4-13z';
+  function dart(x, y, deg, k, c) { return '<path d="' + ABOVE + '" transform="translate(' + x + ' ' + y + ') rotate(' + deg + ') scale(' + k + ')" fill="' + c + '"/>'; }
+  function compassRose(x, y, r, p) {
+    return '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="none" stroke="var(--type)" stroke-width="4"/><circle cx="' + x + '" cy="' + y + '" r="7" fill="var(--type)"/>' +
+      '<path d="M0-' + r * .86 + 'L16-' + r * .3 + 'L0-' + r * .42 + 'L-16-' + r * .3 + 'Z" transform="translate(' + x + ' ' + y + ') rotate(' + Math.round(p.brg) + ')" fill="var(--red)"/>';
+  }
+
+  // --- maps. Coastlines (Natural Earth, public domain) load on first use; without them the maps still draw.
+  var land = null, landAsked = false;
+  function loadLand() {
+    if (landAsked) return;
+    landAsked = true;
+    fetch('https://cdn.jsdelivr.net/npm/world-atlas@2/land-50m.json').then(function (r) { return r.json(); }).then(function (topo) {
+      var sc = topo.transform.scale, tr = topo.transform.translate;
+      var arcs = topo.arcs.map(function (arc) {
+        var x = 0, y = 0;
+        return arc.map(function (q) { x += q[0]; y += q[1]; return [x * sc[0] + tr[0], y * sc[1] + tr[1]]; });
+      });
+      var rings = [];
+      topo.objects.land.geometries.forEach(function (g) {
+        (g.type === 'Polygon' ? [g.arcs] : g.arcs).forEach(function (poly) {
+          poly.forEach(function (ids) {
+            var pts = [];
+            ids.forEach(function (i) { pts = pts.concat(i < 0 ? arcs[~i].slice().reverse() : arcs[i]); });
+            var turn = 0;              // coasts that cross 180 degrees carry on instead of jumping back
+            pts = pts.map(function (q, i) {
+              var step = i ? q[0] - pts[i - 1][0] : 0;
+              if (step > 180) turn -= 360; else if (step < -180) turn += 360;
+              return [q[0] + turn, q[1]];
+            });
+            var lons = pts.map(function (q) { return q[0]; }), lats = pts.map(function (q) { return q[1]; });
+            rings.push({ pts: pts, box: [Math.min.apply(null, lons), Math.min.apply(null, lats), Math.max.apply(null, lons), Math.max.apply(null, lats)] });
+          });
+        });
+      });
+      land = rings;
+      sceneAt = 0;
+      render();
+    }).catch(function () { landAsked = false; });
+  }
+  function mercY(lat) { return Math.log(Math.tan(Math.PI / 4 + Math.max(-80, Math.min(80, lat)) * RAD / 2)) / RAD; }
+  function arcBetween(a, b) {          // great circle, longitudes kept continuous
+    function v(p) { return [Math.cos(p.lat * RAD) * Math.cos(p.lon * RAD), Math.cos(p.lat * RAD) * Math.sin(p.lon * RAD), Math.sin(p.lat * RAD)]; }
+    var A = v(a), B = v(b), w = Math.acos(Math.max(-1, Math.min(1, A[0] * B[0] + A[1] * B[1] + A[2] * B[2]))), out = [], last = a.lon;
+    if (w < 1e-6) return [[a.lon, a.lat]];
+    for (var i = 0; i <= 40; i++) {
+      var s = Math.sin((1 - i / 40) * w) / Math.sin(w), t = Math.sin(i / 40 * w) / Math.sin(w);
+      var x = s * A[0] + t * B[0], y = s * A[1] + t * B[1], z = s * A[2] + t * B[2], lon = Math.atan2(y, x) / RAD;
+      while (lon - last > 180) lon -= 360;
+      while (lon - last < -180) lon += 360;
+      last = lon;
+      out.push([lon, Math.atan2(z, Math.sqrt(x * x + y * y)) / RAD]);
+    }
+    return out;
+  }
+  // Fits the given [lon, lat] points into a box and draws land behind them.
+  function mapOf(points, x, y, w, h, padX, padY) {
+    loadLand();
+    var xs = points.map(function (q) { return q[0]; }), ys = points.map(function (q) { return mercY(q[1]); });
+    var x0 = Math.min.apply(null, xs), x1 = Math.max.apply(null, xs), y0 = Math.min.apply(null, ys), y1 = Math.max.apply(null, ys);
+    var k = Math.min((w - 2 * padX) / Math.max(5, x1 - x0), (h - 2 * padY) / Math.max(5, y1 - y0)), cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+    function at(q) { return [x + w / 2 + (q[0] - cx) * k, y + h / 2 - (mercY(q[1]) - cy) * k]; }
+    var id = 'map' + VIEW, west = cx - w / 2 / k, eastEdge = cx + w / 2 / k, d = '';
+    (land || []).forEach(function (r) {
+      [-360, 0, 360].forEach(function (off) {
+        if (r.box[2] + off < west || r.box[0] + off > eastEdge) return;
+        if (mercY(r.box[3]) < cy - h / 2 / k || mercY(r.box[1]) > cy + h / 2 / k) return;
+        if ((r.box[2] - r.box[0]) * k < 2) return;
+        var px = null, py = null, part = '';
+        r.pts.forEach(function (q) {
+          var a = at([q[0] + off, q[1]]);
+          if (px !== null && Math.abs(a[0] - px) + Math.abs(a[1] - py) < 1.6) return;
+          px = a[0]; py = a[1];
+          part += (part ? 'L' : 'M') + px.toFixed(1) + ' ' + py.toFixed(1);
+        });
+        d += part + 'Z';
+      });
+    });
+    return {
+      at: at,
+      line: function (pts, c, sw, more) { return '<path d="' + pts.map(function (q, i) { var a = at(q); return (i ? 'L' : 'M') + a[0].toFixed(1) + ' ' + a[1].toFixed(1); }).join('') + '" fill="none" stroke="' + c + '" stroke-width="' + sw + '" stroke-linecap="round" ' + (more || '') + '/>'; },
+      open: '<clipPath id="' + id + '"><rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '"/></clipPath><g clip-path="url(#' + id + ')">' +
+        bx(x, y, w, h, 'var(--sea)') + '<path d="' + d + '" fill="var(--land)" stroke="var(--coast)" stroke-width="1.5" fill-rule="evenodd"/>',
+      close: '</g>'
+    };
+  }
+  function place(m, q, code, name, up, plane) {
+    var a = m.at(q), b = plane && m.at(plane);
+    if (b && Math.abs(a[0] - b[0]) < 210 && Math.abs(a[1] - b[1]) < 150) up = b[1] > a[1];
+    return '<circle cx="' + a[0] + '" cy="' + a[1] + '" r="10" fill="var(--type)"/>' +
+      tx(a[0].toFixed(0), (a[1] + (up ? -48 : 48)).toFixed(0), 40, code, { a: 'middle', b: 800, k: 'halo' }) +
+      (name ? tx(a[0].toFixed(0), (a[1] + (up ? -20 : 80)).toFixed(0), 27, name, { a: 'middle', k: 'halo' }) : '');
+  }
+  function routeOn(m, a, b, spot, c) {
+    var from = arcBetween(a, spot), to = arcBetween(spot, b), shift = from[from.length - 1][0] - to[0][0];
+    to = to.map(function (q) { return [q[0] + shift, q[1]]; });
+    return { from: from, to: to, all: from.concat(to) };
+  }
+
+  // Length and wingspan (rotor for helicopters) in metres, and the year the type first flew.
+  var SPEC = {
+    A319: [33.8, 35.8, 1995], A320: [37.6, 35.8, 1987], A321: [44.5, 35.8, 1993], A19N: [33.8, 35.8, 2017], A20N: [37.6, 35.8, 2014], A21N: [44.5, 35.8, 2016], A332: [58.8, 60.3, 1997], A333: [63.7, 60.3, 1992],
+    A338: [58.8, 64, 2018], A339: [63.7, 64, 2017], A343: [63.7, 60.3, 1991], A346: [75.4, 63.5, 2001], A359: [66.8, 64.8, 2013], A35K: [73.8, 64.8, 2016], A388: [72.7, 79.8, 2005], BCS1: [35, 35.1, 2013], BCS3: [38.7, 35.1, 2015],
+    B734: [36.4, 28.9, 1988], B737: [33.6, 35.8, 1997], B738: [39.5, 35.8, 1997], B739: [42.1, 35.8, 2000], B38M: [39.5, 35.9, 2016], B39M: [42.2, 35.9, 2017], B744: [70.7, 64.4, 1988], B748: [76.3, 68.4, 2010], B752: [47.3, 38, 1982],
+    B763: [54.9, 47.6, 1986], B764: [61.4, 51.9, 1999], B772: [63.7, 60.9, 1994], B77L: [63.7, 64.8, 2005], B773: [73.9, 60.9, 1997], B77W: [73.9, 64.8, 2003], B788: [56.7, 60.1, 2009], B789: [62.8, 60.1, 2013], B78X: [68.3, 60.1, 2017],
+    AT72: [27.2, 27.1, 1988], AT75: [27.2, 27.1, 1996], AT76: [27.2, 27.1, 2009], DH8D: [32.8, 28.4, 1998], E170: [29.9, 26, 2002], E75L: [31.7, 28.7, 2003], E75S: [31.7, 26, 2003], E190: [36.2, 28.7, 2004], E195: [38.7, 28.7, 2004],
+    E290: [36.2, 33.7, 2016], E295: [41.5, 35.1, 2017], E135: [26.3, 20, 1998], E145: [29.9, 20, 1995], CRJ9: [36.2, 24.9, 2001], SF34: [19.7, 21.4, 1983], PC12: [14.4, 16.3, 1991], C152: [7.3, 10.2, 1977], C172: [8.3, 11, 1955],
+    P28A: [7.2, 10.7, 1960], SR22: [7.9, 11.7, 2000], BE20: [13.3, 16.6, 1972], GLF6: [30.4, 30.4, 2009], GLEX: [30.3, 28.7, 1996], E55P: [15.6, 15.9, 2008], C68A: [19, 22, 2014], A139: [16.7, 13.8, 2001], EC45: [13, 11, 1999],
+    R44: [11.7, 10.1, 1990], A400: [45.1, 42.4, 2009], C17: [53, 51.7, 1991], C30J: [29.8, 40.4, 1996]
+  };
+  // Spotter cards are numbered in the order aircraft were first seen on this screen.
+  function cardNumber(hex) {
+    var s = store.get('overhead.seen') || {};
+    if (!s[hex]) { s[hex] = Object.keys(s).length + 1; if (s[hex] < 6000 && !DEMO) store.set('overhead.seen', s); }
+    return ('000' + s[hex]).slice(-4);
+  }
+
+  var IATA = { BA: 'BAW', U2: 'EZY', FR: 'RYR', LS: 'EXS', BY: 'TOM', KL: 'KLM', AF: 'AFR', LH: 'DLH', EI: 'EIN', EK: 'UAE', QR: 'QTR', VS: 'VIR', AA: 'AAL', DL: 'DAL', UA: 'UAL', SK: 'SAS', AY: 'FIN', IB: 'IBE', TP: 'TAP', LX: 'SWR', OS: 'AUA', SN: 'BEL', LO: 'LOT', TK: 'THY', PC: 'PGT', VY: 'VLG', W6: 'WZZ', W9: 'WUK', LM: 'LOG', EY: 'ETD', AC: 'ACA', SQ: 'SIA' };
+  var TRACK = (Q.get('track') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/^([A-Z][A-Z0-9]|[A-Z0-9][A-Z])(?=\d{1,4}[A-Z]?$)/, function (c) { return IATA[c] || c; });
+  var WHO = (Q.get('who') || '').slice(0, 24), tracked = null, trackAsked = 0, trackAvio = 0, trackAnswered = 0;
+  function pollTrack() {               // the followed flight may be far away, so it has its own lookup
+    if (!TRACK || DEMO || VIEW !== 'track' || Date.now() - trackAsked < 60000) return;
+    trackAsked = Date.now();
+    getCors('https://api.adsb.lol/v2/callsign/' + TRACK).catch(function (e) {
+      if (Date.now() - trackAvio < 300000 || avioLeft() < 20) throw e;
+      trackAvio = Date.now();
+      avioSpend();
+      return getJSON('https://avioadsb.org/v1/callsign/' + TRACK);
+    }).then(function (j) {
+      trackAnswered = Date.now();
+      var found = (j.ac || []).map(function (a) { return readPlane(a, Date.now()); }).filter(Boolean)[0];
+      if (found) { tracked = found; enrich(tracked); } else if (tracked && Date.now() - tracked.t > 600000) tracked = null;
+      sceneAt = 0;
+    }).catch(function () { });
+  }
+  function hoursText(h) {
+    var m = Math.max(1, Math.round(h * 60));
+    return m < 60 ? m + ' min' : Math.floor(m / 60) + ' h ' + (m % 60) + ' min';
+  }
+
+  var pair = [];
+  var SCENES = {
+    duo: function (c) {
+      var list = c.list, by = {};
+      list.forEach(function (p) { by[p.hex] = p; });
+      pair = pair.filter(function (h) { return by[h]; });
+      list.forEach(function (p) { if (pair.length < 2 && pair.indexOf(p.hex) < 0) pair.push(p.hex); });
+      var two = pair.map(function (h) { return { p: by[h], d: describe(by[h]) }; });
+      var s = skyBands(560) + '<circle cx="1010" cy="170" r="88" fill="var(--orb)"/>' + cloud(180, 90, 1.9) + cloud(860, 130, 1.5) + cloud(1560, 400, 1.4);
+      var cap = c.sky === 'day' ? 'var(--type)' : '#fff';
+      s += tx(70, 70, 34, 'Above ' + PLACE, { b: 600, c: cap }) + tx(1778, 70, 34, live(c.now), { a: 'end', b: 600, c: cap });
+      two.forEach(function (x, i) {
+        var y = 600 + i * 190;
+        s += drawing(x.p, x.d, i ? 1090 : 90, i ? 130 : 190, i ? 680 : 900);
+        if (i) s += ln(70, y - 6, 1500, y - 6, 'var(--rule)', 2);
+        s += tx(70, y + 92, 56, String(i + 1), { b: 800, c: 'var(--red)' }) +
+          tx(140, y + 92, 76, x.d.from ? city(x.d.from) + ' → ' + city(x.d.to) : x.d.name, { b: 800, w: 1320 }) +
+          tx(140, y + 146, 34, [x.d.operator, x.d.call, x.d.model, feet(x.p) + mark(x.p)].filter(Boolean).join(' · '), soft({ w: 1320 }));
+      });
+      if (two.length < 2) s += tx(140, 880, 40, 'Waiting for a second aircraft', soft({}));
+      return s + compassRose(1650, 750, 92, two[0].p) + tx(1650, 900, 34, two[0].p.dist.toFixed(1) + ' NM ' + compass(two[0].p.brg), soft({ a: 'middle' }));
+    },
+
+    routemap: function (c) {
+      var p = c.p, d = c.d, spot = here(p), s, m, r;
+      if (d.from) {
+        r = routeOn(null, d.from, d.to, spot);
+        m = mapOf(r.all, 640, 0, 1208, 997, 190, 160);
+        var up = d.from.lat > d.to.lat;
+        s = m.open + m.line(r.from, 'var(--red)', 7) + m.line(r.to, 'var(--red)', 5, 'stroke-dasharray="4 16"') + place(m, r.from[0], d.from.code, city(d.from), up, r.to[0]) + place(m, r.to[r.to.length - 1], d.to.code, city(d.to), !up, r.to[0]);
+      } else {
+        m = mapOf([[HOME.lon - 5, HOME.lat - 3], [HOME.lon + 5, HOME.lat + 3]], 640, 0, 1208, 997, 60, 60);
+        s = m.open + place(m, [HOME.lon, HOME.lat], PLACE, '', false);
+      }
+      var at = m.at(r ? r.to[0] : [spot.lon, spot.lat]);
+      s += dart(at[0].toFixed(1), at[1].toFixed(1), Math.round(p.track || 0), 1.9, 'var(--red)') + m.close + bx(0, 0, 640, 997, 'var(--paper)');
+      s += tx(60, 120, 58, d.operator, { b: 700, w: 530, c: c.sky === 'night' ? 'var(--type)' : inkOf(livery(p.call)) }) + tx(60, 172, 32, d.call || d.name, SOFT);
+      s += tx(60, 380, 108, d.from ? d.from.code + ' → ' + d.to.code : d.name, { b: 800, w: 530 });
+      if (d.from) s += tx(60, 436, 34, city(d.from) + ' to ' + city(d.to), soft({ w: 530 })); else s += tx(60, 436, 34, 'Route not on file', SOFT);
+      s += ln(60, 520, 580, 520, 'var(--rule)', 2) + tx(60, 580, 30, 'Altitude', SOFT) + tx(60, 642, 58, feet(p), { b: 700, w: 270 }) + tx(350, 580, 30, 'Ground speed', SOFT) + tx(350, 642, 58, knots(p), { b: 700, w: 240 });
+      return s + ln(60, 700, 580, 700, 'var(--rule)', 2) + tx(60, 770, 34, d.model, { w: 520 }) + tx(60, 816, 34, d.reg, SOFT) + tx(60, 940, 30, live(c.now), SOFT);
+    },
+
+    track: function (c) {
+      var p = TRACK && !DEMO ? tracked : c.p;
+      if (!p) return header('Track a flight', c.now) + tx(924, 500, 84, trackAnswered ? TRACK + ' is not in the air' : 'Looking for ' + TRACK, { a: 'middle', b: 800, w: 1600 }) + tx(924, 580, 38, 'Checking again every minute', soft({ a: 'middle' }));
+      var d = describe(p), spot = here(p), s = header('Following ' + (d.call || d.name), c.now);
+      if (!d.from) return s + tx(70, 230, 84, (WHO || d.name) + ' is flying', { b: 800, w: 1600 }) + tx(70, 300, 38, 'No route on file, so there is no arrival time', SOFT) + drawing(p, d, 350, 400, 1150);
+      var left = distance(spot, d.to), done = distance(d.from, spot), r = routeOn(null, d.from, d.to, spot);
+      var eta = isNum(p.gs) && p.gs > 60 ? left / p.gs + .12 : 0;     // about seven minutes for the approach
+      var subject = WHO || d.call || d.name;
+      s += tx(70, 208, 84, left < 6 ? subject + ' is landing' : eta ? subject + ' lands in ' + hoursText(eta) : subject + ' is on the way', { b: 800, w: 1300 }) + tx(1778, 170, 34, d.operator, { a: 'end' }) + tx(1778, 212, 34, d.model, soft({ a: 'end' }));
+      var m = mapOf(r.all, 70, 250, 1708, 600, 260, 130), at = m.at(r.to[0]), up = d.from.lat > d.to.lat;
+      s += m.open + m.line(r.from, 'var(--type)', 6) + m.line(r.to, 'var(--type)', 4, 'stroke-dasharray="3 14"') + place(m, r.from[0], d.from.code, city(d.from), up, r.to[0]) + place(m, r.to[r.to.length - 1], d.to.code, city(d.to), !up, r.to[0]);
+      s += drawing(p, d, (at[0] - 150).toFixed(0), (at[1] - 66).toFixed(0), 300, r.to[r.to.length - 1][0] > r.from[0][0]) + m.close;
+      return s + tx(70, 912, 36, Math.round(done).toLocaleString('en-GB') + ' NM flown', { b: 600 }) + tx(70, 958, 34, feet(p) + ', ' + knots(p) + ', ' + phase(p), SOFT) +
+        tx(1778, 912, 36, Math.round(left).toLocaleString('en-GB') + ' NM to ' + city(d.to), { a: 'end', b: 600 }) + tx(1778, 958, 34, 'Arrival time is an estimate', soft({ a: 'end' }));
+    },
+
+    flightmap: function (c) {
+      var known = c.list.map(function (p) { return { p: p, d: describe(p) }; }).filter(function (x) { return x.d.from; }).slice(0, 8);
+      var pts = [[HOME.lon, HOME.lat]], routes = known.map(function (x) { var r = routeOn(null, x.d.from, x.d.to, here(x.p)); pts = pts.concat(r.all); return r; });
+      if (pts.length < 2) pts = [[HOME.lon - 14, HOME.lat - 9], [HOME.lon + 14, HOME.lat + 9]];
+      var m = mapOf(pts, 0, 0, 1848, 860, 170, 130), s = m.open, seen = {}, home = m.at([HOME.lon, HOME.lat]);
+      known.forEach(function (x, i) { s += m.line(routes[i].from, 'var(--blue)', 5) + m.line(routes[i].to, 'var(--red)', 5); });
+      var used = [[home[0], home[1] - 30]];
+      known.forEach(function (x, i) {
+        [[routes[i].from[0], x.d.from], [routes[i].to[routes[i].to.length - 1], x.d.to]].forEach(function (e) {
+          if (seen[e[1].code]) return;
+          seen[e[1].code] = 1;
+          var a = m.at(e[0]), clash = used.some(function (q) { return Math.abs(q[0] - a[0]) < 110 && Math.abs(q[1] - a[1]) < 44; });
+          s += '<circle cx="' + a[0] + '" cy="' + a[1] + '" r="9" fill="var(--type)"/>';
+          if (clash) return;
+          used.push(a);
+          s += tx((a[0] + 18).toFixed(0), (a[1] + 12).toFixed(0), 36, e[1].code, { b: 800, k: 'halo' });
+        });
+      });
+      s += '<circle cx="' + home[0] + '" cy="' + home[1] + '" r="15" fill="var(--red)" stroke="var(--paper)" stroke-width="5"/>' + tx(home[0].toFixed(0), (home[1] - 30).toFixed(0), 34, 'You are here', { a: 'middle', b: 700, k: 'halo' }) + m.close + bx(0, 860, 1848, 137, 'var(--paper)');
+      s += tx(70, 918, 38, known.length ? known.map(function (x) { return x.d.name + ' ' + x.d.from.code + '–' + x.d.to.code; }).join(' · ') : 'No routes on file for these flights yet', { b: 600, w: 1708 });
+      return s + tx(70, 966, 32, 'Blue: flown so far. Red: still to fly.', SOFT) + tx(1778, 966, 32, live(c.now), soft({ a: 'end' }));
+    },
+
+    runway: function (c) {
+      var info = c.list.map(function (p) { return { p: p, d: describe(p) }; }), count = {}, port = null;
+      info.forEach(function (x) {
+        if (x.d.from) [x.d.from, x.d.to].forEach(function (a) { if (distance(HOME, a) < 45) { count[a.code] = (count[a.code] || 0) + 1; if (!port || count[a.code] > count[port.code]) port = a; } });
+      });
+      info.forEach(function (x) {
+        x.kind = port && x.d.to && x.d.to.code === port.code ? 'Arriving' : port && x.d.from && x.d.from.code === port.code ? 'Departing' : 'Passing';
+        x.off = port ? distance(here(x.p), port) : x.p.dist;
+      });
+      var order = { Arriving: 0, Departing: 1, Passing: 2 }, tint = { Arriving: 'var(--blue)', Departing: 'var(--amber)', Passing: 'var(--green)' };
+      info.sort(function (a, b) { return order[a.kind] - order[b.kind] || a.off - b.off; });
+      var s = header(port ? 'Runway, ' + port.name : 'Runway, no arrivals or departures nearby', c.now), y = 290;
+      s += ln(70, y, 700, y, 'var(--soft)', 3, 'stroke-dasharray="4 16"') + ln(1148, y, 1778, y, 'var(--soft)', 3, 'stroke-dasharray="4 16"') + bx(700, y - 48, 448, 96, '#262523');
+      for (var i = 0; i < 5; i++) s += bx(716, y - 38 + i * 17, 34, 8, '#f4f1ea') + bx(1098, y - 38 + i * 17, 34, 8, '#f4f1ea');
+      s += ln(776, y, 1072, y, '#f4f1ea', 5, 'stroke-dasharray="28 20"') + tx(924, y + 96, 36, port ? port.code : '', { a: 'middle', b: 800 });
+      var n = { Arriving: 0, Departing: 0 };
+      info.forEach(function (x) {
+        if (x.kind === 'Passing') return;
+        var t = Math.min(1, x.off / 40), X = x.kind === 'Arriving' ? 670 - t * 560 : 1178 + t * 560, above = n[x.kind]++ % 2 === 0;
+        s += dart(X.toFixed(0), y, 90, 1.7, tint[x.kind]) + tx(X.toFixed(0), above ? y - 62 : y + 74, 30, x.d.name, { a: 'middle', b: 700 }) + tx(X.toFixed(0), above ? y - 98 : y + 108, 27, feet(x.p), soft({ a: 'middle' }));
+      });
+      info.slice(0, 5).forEach(function (x, i) {
+        var Y = 440 + i * 104, p = x.p, d = x.d;
+        s += bx(70, Y, 1708, 90, 'var(--card)', 'stroke="var(--type)" stroke-width="3"') + bx(70, Y, 250, 90, tint[x.kind]) + tx(195, Y + 57, 34, x.kind, { a: 'middle', b: 700, c: c.sky === 'night' ? '#080a14' : '#fff' });
+        s += tx(350, Y + 42, 38, d.name, { b: 800 }) + tx(350, Y + 75, 27, [d.model, d.reg].filter(Boolean).join(' · '), soft({ w: 500 }));
+        s += tx(890, Y + 57, 36, d.from ? (x.kind === 'Arriving' ? 'from ' + city(d.from) : x.kind === 'Departing' ? 'to ' + city(d.to) : city(d.from) + ' to ' + city(d.to)) : d.operator, { b: 600, w: 480 });
+        s += tx(1750, Y + 42, 34, feet(p) + mark(p), { a: 'end', b: 600 }) + tx(1750, Y + 75, 27, knots(p) + ', ' + x.off.toFixed(1) + ' NM ' + (port ? 'from field' : 'away'), soft({ a: 'end' }));
+      });
+      return s;
+    },
+
+    tower: function (c) {
+      var s = header('Tower, ' + PLACE, c.now);
+      c.list.slice(0, 7).forEach(function (p, i) {
+        var d = describe(p), y = 134 + i * 113;
+        s += bx(70, y, 1708, 98, 'var(--card)', 'stroke="var(--type)" stroke-width="3"') + bx(71, y + 1, 18, 96, phaseColour(p));
+        s += tx(120, y + 45, 40, d.name, { b: 800 }) + tx(120, y + 80, 28, [d.reg, d.model].filter(Boolean).join(' · '), soft({ w: 470 }));
+        s += tx(640, y + 45, 40, d.from ? d.from.code + ' → ' + d.to.code : 'No route', { b: 700 }) + tx(640, y + 80, 28, d.from ? city(d.from) + ' to ' + city(d.to) : d.operator, soft({ w: 480 }));
+        s += tx(1420, y + 45, 38, feet(p) + mark(p), { a: 'end', b: 600 }) + tx(1420, y + 80, 28, knots(p), soft({ a: 'end' })) + tx(1750, y + 45, 38, p.dist.toFixed(1) + ' NM', { a: 'end', b: 600 }) + tx(1750, y + 80, 28, 'to the ' + compass(p.brg), soft({ a: 'end' }));
+      });
+      [['var(--amber)', 'climbing'], ['var(--green)', 'level'], ['var(--blue)', 'descending']].forEach(function (k, i) { s += bx(70 + i * 220, 936, 24, 24, k[0]) + tx(106 + i * 220, 958, 30, k[1], SOFT); });
+      return s + tx(1778, 958, 30, c.list.length + (c.list.length === 1 ? ' contact' : ' contacts') + ' within ' + RADIUS + ' NM', soft({ a: 'end' }));
+    },
+
+    departures: function (c) {
+      var amber = '#ffb547', cols = [[70, 'Flight'], [390, 'Type'], [780, 'From'], [1070, 'To'], [1560, 'Altitude', 'end'], [1778, 'Distance', 'end']];
+      var s = tx(70, 92, 64, 'Overhead', { b: 700 }) + tx(1778, 92, 64, timeFmt.format(c.now), { a: 'end', b: 700, c: amber }) + ln(70, 126, 1778, 126, 'var(--rule)', 3);
+      cols.forEach(function (k) { s += tx(k[0], 176, 30, k[1], soft({ a: k[2] })); });
+      for (var i = 0; i < 8; i++) {
+        var y = 256 + i * 91, p = c.list[i];
+        s += ln(70, y + 28, 1778, y + 28, 'var(--rule)', 2);
+        if (!p) continue;
+        var d = describe(p);
+        [[d.name, 290], [d.model, 360], [d.from ? city(d.from) : '—', 260], [d.to ? city(d.to) : '—', 255], [Math.round(p.alt).toLocaleString('en-GB') + mark(p)], [p.dist.toFixed(1) + ' NM']].forEach(function (v, k) {
+          s += tx(cols[k][0], y, k === 1 ? 36 : 46, v[0], { a: cols[k][2], b: k ? 500 : 700, w: v[1], c: k ? undefined : amber });
+        });
+      }
+      return s;
+    },
+
+    blueprint: function (c) {
+      var p = c.p, d = c.d, spec = SPEC[p.type], s = '', i;
+      for (i = 0; i <= 1848; i += 44) s += ln(i, 0, i, 997, '#fff', i % 220 ? 1 : 2, 'opacity=".09"');
+      for (i = 0; i <= 997; i += 44) s += ln(0, i, 1848, i, '#fff', i % 220 ? 1 : 2, 'opacity=".09"');
+      s += tx(70, 84, 34, 'Technical drawing', { b: 600 }) + tx(1778, 84, 34, live(c.now), { a: 'end', b: 600 }) + drawing(p, d, 254, 130, 1340);
+      var half = { narrow: 250, small: 220, wide: 290, quad: 295, 'super': 290, rear: 205, prop: 215, light: 170, heli: 210 }[d.shape] * 1340 / 640, a = Math.round(924 - half), b = Math.round(924 + half);
+      s += ln(a, 640, b, 640) + ln(a, 616, a, 664) + ln(b, 616, b, 664) + ln(a + 22, 630, a, 640) + ln(a + 22, 650, a, 640) + ln(b - 22, 630, b, 640) + ln(b - 22, 650, b, 640);
+      s += tx(924, 712, 42, spec ? 'Length ' + spec[0].toFixed(1) + ' m' : 'Dimensions not on file', { a: 'middle', b: 600 });
+      if (spec) s += tx(924, 766, 34, (d.shape === 'heli' ? 'Rotor ' : 'Wingspan ') + spec[1].toFixed(1) + ' m, first flew in ' + spec[2], soft({ a: 'middle' }));
+      ['Type: ' + d.model, 'Registration: ' + (d.reg || d.name), 'Operator: ' + d.operator].forEach(function (t, i) { s += bx(1130, 800 + i * 52, 648, 52, 'none', 'stroke="#eaf1ff" stroke-width="2"') + tx(1150, 837 + i * 52, 30, t, { w: 610 }); });
+      return s + tx(70, 930, 34, (d.from ? d.from.code + ' to ' + d.to.code + ', ' : '') + feet(p) + ', ' + knots(p), SOFT);
+    },
+
+    spotter: function (c) {
+      var p = c.p, d = c.d, spec = SPEC[p.type], maker = d.model.split(' ')[0];
+      var s = bx(40, 40, 1768, 917, 'none', 'stroke="var(--type)" stroke-width="4"') + bx(54, 54, 1740, 889, 'none', 'stroke="var(--type)" stroke-width="2"');
+      s += tx(100, 124, 38, 'Spotter card', { b: 700 }) + tx(1748, 124, 38, 'No. ' + cardNumber(p.hex), { a: 'end', b: 700, c: 'var(--red)' }) + ln(100, 150, 1748, 150);
+      s += '<clipPath id="card"><rect x="100" y="185" width="1000" height="560"/></clipPath><g clip-path="url(#card)"><g transform="translate(100 185) scale(.55 1)">' + skyBands(560) + '</g><circle cx="900" cy="330" r="72" fill="var(--orb)"/>' + cloud(150, 240, 1.4) + cloud(850, 580, 1.2) + '</g>' +
+        bx(100, 185, 1000, 560, 'none', 'stroke="var(--type)" stroke-width="4"') + drawing(p, d, 145, 300, 910);
+      s += tx(100, 838, 78, d.model, { b: 800, w: 1000 }) + tx(100, 898, 36, (d.from ? city(d.from) + ' to ' + city(d.to) : 'Route not on file') + ', ' + feet(p), soft({ w: 1000 }));
+      [['Registration', d.reg || d.name], ['Airline', d.operator], ['Callsign', d.call || d.name], ['Maker', maker], ['First flew', spec ? spec[2] : 'Not on file'], ['Length', spec ? spec[0].toFixed(1) + ' m' : 'Not on file'], [d.shape === 'heli' ? 'Rotor' : 'Wingspan', spec ? spec[1].toFixed(1) + ' m' : 'Not on file']]
+        .forEach(function (f, i) { s += tx(1170, 214 + i * 104, 28, f[0], SOFT) + tx(1170, 262 + i * 104, 44, String(f[1]), { b: 700, w: 570 }); });
+      return s;
+    },
+
+    kids: function (c) {
+      var p = c.p, d = c.d, s = skyBands(997) + '<circle cx="1420" cy="170" r="105" fill="var(--orb)"/>' + cloud(130, 110, 2.2) + cloud(1450, 330, 1.7);
+      var tall = [[29032, 'Mount Everest'], [15774, 'Mont Blanc'], [4413, 'Ben Nevis'], [3209, 'Scafell Pike'], [1016, 'the Shard'], [518, 'Blackpool Tower']].filter(function (t) { return p.alt > t[0]; })[0];
+      s += drawing(p, d, 374, 100, 1100) + bx(180, 560, 1488, 290, 'var(--paper)', 'rx="44" stroke="var(--type)" stroke-width="6"');
+      s += tx(924, 690, 86, d.from ? 'This plane is flying to ' + city(d.to) + '!' : d.shape === 'heli' ? 'Look, a helicopter!' : 'Look, it’s ' + d.name + '!', { a: 'middle', b: 800, w: 1400 });
+      s += tx(924, 782, 58, tall ? 'It is higher than ' + tall[1] + '!' : 'It is flying very low!', { a: 'middle', b: 700, c: 'var(--red)', w: 1400 });
+      return s + tx(924, 930, 44, 'Look ' + { N: 'north', NE: 'north-east', E: 'east', SE: 'south-east', S: 'south', SW: 'south-west', W: 'west', NW: 'north-west' }[compass(p.brg)] + ' and give it a wave', { a: 'middle', b: 600, c: c.sky === 'night' ? '#fff' : '#1f1c1a' });
+    }
+  };
+
+  // Cockpit, LED and Split-Flap keep their parts and move them, so they are built once.
+  function dial(cx, name) {
+    return '<g transform="translate(' + cx + ' 450)"><circle r="262" fill="#0b0b0b" stroke="#f4f3ef" stroke-width="5"/>' + name + '</g>';
+  }
+  function ticks(n, from, sweep, every, label) {
+    var s = '';
+    for (var i = 0; i <= n; i++) {
+      var a = from + sweep * i / n, major = i % every === 0;
+      s += '<path d="M0-252V-' + (major ? 222 : 236) + '" transform="rotate(' + a + ')" stroke="#f4f3ef" stroke-width="' + (major ? 5 : 2.5) + '"/>';
+      if (major && label(i) !== '') s += '<text x="' + (188 * Math.sin(a * RAD)).toFixed(1) + '" y="' + (-188 * Math.cos(a * RAD) + 12).toFixed(1) + '" text-anchor="middle" font-size="34" fill="#c4c3be">' + label(i) + '</text>';
+    }
+    return s;
+  }
+  var KEEP = {
+    cockpit: {
+      init: function (root) {
+        root.innerHTML = '<div class="art bare"><svg viewBox="0 0 1848 997">' + tx(70, 78, 34, '', { b: 600, k: 'who' }) + tx(1778, 78, 34, '', { a: 'end', b: 600, k: 'when' }) +
+          dial(320, ticks(60, -135, 270, 10, function (i) { return i * 10; }) + '<path class="needle n1" d="M-7 30L0-206L7 30Z" fill="#e0a458"/><circle r="17" fill="#f4f3ef"/>' + tx(0, 118, 62, '', { a: 'middle', b: 700, k: 'v1' }) + tx(0, 160, 30, 'kts', { a: 'middle', c: '#a3a29e' })) +
+          dial(924, ticks(50, 0, 360, 5, function (i) { return i < 50 ? i / 5 : ''; }) + '<path class="needle n2" d="M-6 30L0-206L6 30Z" fill="#f4f3ef"/><path class="needle n3" d="M-11 24L0-134L11 24Z" fill="#e0a458"/><circle r="17" fill="#f4f3ef"/>' + tx(0, 118, 62, '', { a: 'middle', b: 700, k: 'v2' }) + tx(0, 160, 30, 'ft', { a: 'middle', c: '#a3a29e' })) +
+          dial(1528, '<g class="needle n4">' + ticks(72, 0, 360, 6, function (i) { return i < 72 ? { 0: 'N', 18: 'E', 36: 'S', 54: 'W' }[i] || i / 2 : ''; }) + '</g><path d="M-16-292H16L0-262Z" fill="#e0a458"/>' + dart(0, -20, 0, 2.6, '#f4f3ef') + tx(0, 118, 62, '', { a: 'middle', b: 700, k: 'v3' }) + tx(0, 160, 30, 'heading', { a: 'middle', c: '#a3a29e' })) +
+          tx(924, 820, 48, '', { a: 'middle', b: 700, k: 'l1', w: 1700 }) + tx(924, 886, 36, '', { a: 'middle', c: '#a3a29e', k: 'l2', w: 1700 }) + '</svg></div>';
+      },
+      live: function (root, c) {
+        var p = c.p, d = c.d, q = function (k) { return root.querySelector('.' + k); };
+        function turn(k, deg) {
+          var n = q(k), was = n.deg || 0;
+          n.deg = k === 'n4' ? was + ((deg - was) % 360 + 540) % 360 - 180 : deg;
+          n.style.transform = 'rotate(' + n.deg.toFixed(1) + 'deg)';
+        }
+        turn('n1', -135 + Math.min(600, p.gs || 0) * .45);
+        turn('n2', p.alt % 1000 * .36);
+        turn('n3', p.alt % 10000 * .036);
+        turn('n4', -(p.track || 0));
+        q('v1').textContent = isNum(p.gs) ? Math.round(p.gs) : '—';
+        q('v2').textContent = Math.round(p.alt).toLocaleString('en-GB');
+        q('v3').textContent = isNum(p.track) ? ('00' + Math.round(p.track) % 360).slice(-3) + '°' : '—';
+        q('who').textContent = 'Cockpit, ' + (d.call || d.name);
+        q('when').textContent = live(c.now);
+        q('l1').textContent = [d.operator, d.model, d.reg].filter(Boolean).join(' · ');
+        q('l2').textContent = (d.from ? city(d.from) + ' to ' + city(d.to) + ', ' : '') + phase(p) + ', squawk ' + (p.squawk || 'none') + ', ' + p.dist.toFixed(1) + ' NM ' + compass(p.brg);
+        shrink(root);
+      }
+    },
+
+    led: {   // text is drawn tiny, then every pixel becomes a lamp
+      init: function (root) {
+        root.innerHTML = '<div class="led"><canvas width="1920" height="1080"></canvas></div>';
+        var small = this.small = document.createElement('canvas'), mask = this.mask = document.createElement('canvas');
+        small.width = 192; small.height = 108; mask.width = 1920; mask.height = 1080;
+        var g = mask.getContext('2d');
+        g.fillStyle = '#000'; g.fillRect(0, 0, 1920, 1080);
+        g.globalCompositeOperation = 'destination-out';
+        g.beginPath();
+        for (var y = 0; y < 108; y++) for (var x = 0; x < 192; x++) { g.moveTo(x * 10 + 9, y * 10 + 5); g.arc(x * 10 + 5, y * 10 + 5, 4, 0, 7); }
+        g.fill();
+      },
+      live: function (root, c) {
+        var p = c.p, d = c.d, lv = livery(p.call), tail = typeof lv.t === 'string' ? [lv.t] : lv.t;
+        var bits = [d.operator, d.call || '', d.from ? d.from.code : d.name, d.to ? d.to.code : '', d.from ? city(d.from) : d.model, d.to ? city(d.to) : '', p.type, Math.round(p.alt / 25) * 25 + ' FT', isNum(p.gs) ? Math.round(p.gs) + ' KTS' : ''];
+        var key = bits.join('|') + phase(p);
+        if (key === this.key) return;
+        this.key = key;
+        var g = this.small.getContext('2d', { willReadFrequently: true });
+        function put(s, x, y, size, colour, align, room) {
+          do { g.font = '700 ' + size + 'px "Helvetica Neue", Arial, Roboto, sans-serif'; } while (g.measureText(s).width > room && --size > 7);
+          g.fillStyle = colour; g.textAlign = align; g.fillText(s, x, y);
+        }
+        g.clearRect(0, 0, 192, 108);
+        tail.forEach(function (col, i) {
+          var h = 16 / tail.length;
+          g.save(); g.beginPath(); g.moveTo(3, 3); g.lineTo(9, 3); g.lineTo(21, 19); g.lineTo(6, 19); g.closePath(); g.clip();
+          g.fillStyle = /^#[01]/.test(col) ? '#3f6fd8' : col; g.fillRect(0, 3 + i * h, 24, h + 1); g.restore();   // dark blues need lifting to glow
+        });
+        put(bits[0].toUpperCase(), 26, 18, 15, '#fff', 'left', bits[1] ? 100 : 162);
+        put(bits[1], 189, 18, 15, '#ffb547', 'right', 58);
+        if (d.from) {
+          put(bits[2], 3, 60, 42, '#fff', 'left', 80); put(bits[3], 189, 60, 42, '#fff', 'right', 80);
+          g.fillStyle = '#ffb547'; g.fillRect(89, 44, 13, 2); g.fillRect(98, 42, 2, 6); g.fillRect(100, 43, 1, 4); g.fillRect(96, 40, 2, 2); g.fillRect(96, 48, 2, 2);
+        } else put(bits[2], 96, 60, 42, '#fff', 'center', 184);
+        put(bits[4].toUpperCase(), 3, 79, 14, '#bdbdbd', 'left', d.from ? 90 : 184); put(bits[5].toUpperCase(), 189, 79, 14, '#bdbdbd', 'right', 90);
+        if (p.rate >= 200 || p.rate <= -200) for (var k = 0; k < 4; k++) { g.fillStyle = '#ffb547'; g.fillRect(48 - k, p.rate > 0 ? 95 + k : 101 - k, 1 + 2 * k, 1); }
+        g.fillStyle = '#5a5a5a'; for (var x = 3; x < 189; x += 2) g.fillRect(x, 85, 1, 1);
+        put(bits[6], 3, 103, 14, '#fff', 'left', 40); put(bits[7], 124, 103, 14, '#fff', 'right', 72); put(bits[8], 189, 103, 14, '#fff', 'right', 56);
+        var im = g.getImageData(0, 0, 192, 108), a = im.data;
+        for (var i = 0; i < a.length; i += 4) { if (a[i + 3] > 115) a[i + 3] = 255; else { a[i] = a[i + 1] = a[i + 2] = 20; a[i + 3] = 255; } }
+        g.putImageData(im, 0, 0);
+        var out = root.querySelector('canvas').getContext('2d');
+        out.imageSmoothingEnabled = false;
+        out.drawImage(this.small, 0, 0, 1920, 1080);
+        out.drawImage(this.mask, 0, 0);
+      }
+    },
+
+    splitflap: {
+      init: function (root) {
+        root.classList.add('sf');
+        root.innerHTML = '<header class="top"><div class="status"><b class="dot"></b><span class="who"></span></div><div class="where"><b class="when"></b></div></header>' +
+          '<div class="set big" data-n="7"></div><div class="cities"><p class="c1"></p><p class="c2"></p></div>' +
+          '<div class="line"><div class="set" data-n="7"></div><span class="info"></span></div><div class="plane"></div>' +
+          '<div class="gauges"><div class="line"><div class="set" data-n="5"></div><span class="u1"></span></div><div class="line"><div class="set" data-n="3"></div><span>kts</span></div>' +
+          '<div class="line"><div class="set" data-n="3"></div><span>° heading</span></div><div class="line"><div class="set" data-n="4"></div><span class="u2"></span></div></div>';
+        this.sets = [].map.call(root.querySelectorAll('.set'), function (s) {
+          var cells = [];
+          for (var i = 0; i < +s.getAttribute('data-n'); i++) cells.push({ node: div('flap', s), goal: '' });
+          return cells;
+        });
+      },
+      live: function (root, c) {
+        var p = c.p, d = c.d, self = this, q = function (k) { return root.querySelector('.' + k); };
+        function set(i, s) { self.sets[i].forEach(function (cell, k) { flip(cell, (s[k] || ' ').trim(), k * 40); }); }
+        set(0, d.from ? d.from.code.slice(0, 3) + '→' + d.to.code.slice(0, 3) : d.name.replace(/-/g, '').slice(0, 7));
+        set(1, (p.call || d.name.replace(/-/g, '')).slice(0, 7));
+        if (c.now - (this.at || 0) > 5000 || this.hex !== p.hex) {     // let the numbers rest between flips
+          this.at = c.now;
+          set(2, ('    ' + Math.round(p.alt)).slice(-5));
+          set(3, isNum(p.gs) ? ('  ' + Math.round(p.gs)).slice(-3) : '');
+          set(4, isNum(p.track) ? ('00' + Math.round(p.track) % 360).slice(-3) : '');
+          set(5, ('   ' + p.dist.toFixed(1)).slice(-4));
+        }
+        q('who').textContent = 'OVERHEAD NOW' + (DEMO ? ' (DEMO)' : '');
+        q('when').textContent = timeFmt.format(c.now);
+        q('c1').textContent = d.from ? city(d.from) : '';
+        q('c2').textContent = d.to ? city(d.to) : '';
+        q('info').textContent = [d.operator, d.model, d.reg].filter(Boolean).join(' · ');
+        q('u1').textContent = 'ft, ' + phase(p);
+        q('u2').textContent = 'NM ' + compass(p.brg);
+        if (this.hex !== p.hex) { this.hex = p.hex; q('plane').innerHTML = planeSVG(d.shape, livery(p.call), d.title, east(p)); }
+      }
+    }
+  };
+
+  var sceneAt = 0, sceneKey = '', built = {};
+  function drawScene(list, p, now) {
+    var root = $(VIEWS[VIEW]), c = { list: list, p: p, d: p && describe(p), now: now, sky: skyName() };
+    if (KEEP[VIEW]) {
+      if (!built[VIEW]) { KEEP[VIEW].init(root); built[VIEW] = 1; }
+      KEEP[VIEW].live(root, c);
+      return;
+    }
+    if (!SCENES[VIEW]) return;
+    var key = [VIEW, c.sky, STILL[VIEW] ? list.map(function (x) { return x.hex; }).sort().join() : p && p.hex, c.d && c.d.from ? 1 : 0].join('|');
+    if (key === sceneKey && now - sceneAt < 5000) return;
+    sceneKey = key;
+    sceneAt = now;
+    var keep = drawn;
+    tag = VIEW; drawn = 0;                      // drawing ids stay unique to each view
+    var html = '<svg viewBox="0 0 1848 997">' + SCENES[VIEW](c) + '</svg>';
+    tag = ''; drawn = keep;
+    root.innerHTML = '<div class="art ' + c.sky + (VIEW === 'blueprint' ? ' blue' : VIEW === 'departures' ? ' bare' : '') + '">' + html + '</div>';
+    shrink(root);
+  }
+  function shrink(root) {              // any line that is too long for its place
+    [].forEach.call(root.querySelectorAll('[data-w]'), function (t) {
+      var size = t.full = t.full || +t.getAttribute('font-size'), room = +t.getAttribute('data-w');
+      t.setAttribute('font-size', size);
+      var w = t.getComputedTextLength();
+      if (w > room) t.setAttribute('font-size', Math.floor(size * room / w));
+    });
+  }
+
   // ------------------------------------------------------------------ choosing what to show
   var current = '', cycleAt = 0, plateKey = '', swapTimer;
 
   // Where each plane is right now: glide along the last known track between polls.
+  function here(p) { return isNum(p.track) && isNum(p.gs) ? move(p, p.track, p.gs * (Date.now() - p.t) / 3600000) : p; }
   function overhead() {
     var now = Date.now(), out = [];
     Object.keys(planes).forEach(function (h) {
       var p = planes[h], age = now - p.t;
       if (age > COAST) return;
-      var here = isNum(p.track) && isNum(p.gs) ? move(p, p.track, p.gs * age / 3600000) : p;
-      p.dist = distance(HOME, here);
-      p.brg = bearing(HOME, here);
+      var spot = here(p);
+      p.dist = distance(HOME, spot);
+      p.brg = bearing(HOME, spot);
       if (p.dist <= RADIUS) out.push(p);
     });
     return out.sort(function (a, b) { return a.dist - b.dist; });
@@ -973,7 +1581,7 @@
 
   function choose(list) {
     var now = Date.now(), cur = list.filter(function (p) { return p.hex === current; })[0];
-    if (CLOSEST || VIEW === 'board' || VIEW === 'radar') {   // a small margin stops two planes swapping back and forth
+    if (CLOSEST || STILL[VIEW]) {   // a small margin stops two planes swapping back and forth
       if (!cur || list[0].dist < cur.dist - .3) cur = list[0];
       setBar(false);
     } else if (!cur || (list.length > 1 && cycleAt && now - cycleAt >= CYCLE)) {
@@ -982,7 +1590,7 @@
       cur = others.sort(function (a, b) { return a.shown - b.shown || a.dist - b.dist; })[0];
       setBar(false);
     }
-    if (!CLOSEST && VIEW !== 'board' && VIEW !== 'radar') {
+    if (!CLOSEST && !STILL[VIEW]) {
       if (list.length > 1 && !cycleAt) setBar(true);
       if (list.length < 2) setBar(false);
     }
@@ -1033,6 +1641,7 @@
       fit();
       telemetry(p);
       swapping = false;
+      if (!first) render();      // redraw the scene before it fades back in
       document.body.classList.remove('swapping');
     };
     if (first) return write();
@@ -1105,7 +1714,7 @@
   var dateFmt = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', weekday: 'long', day: 'numeric', month: 'long' });
 
   function showOnly(id, late) {
-    NAMES.forEach(function (n) { var v = VIEWS[n]; $(v).className = v === id ? 'view show' + late : 'view'; });
+    NAMES.forEach(function (n) { var v = VIEWS[n]; $(v).className = BASE[n] + (v === id ? ' show' + late : ''); });
   }
   function drawSky(now, p) {
     var sky = skyName();
@@ -1122,23 +1731,34 @@
     text('clock', timeFmt.format(now));
     text('date', dateFmt.format(now));
 
-    var list = overhead();
-    if (list.length) {
-      var p = choose(list);
-      drawPlate(p);
-      if (!swapping) telemetry(p);
-      drawBlips(galleryLayer, list, 96);
+    var list = overhead(), p = null;
+    if (AUTO && list.length && now - autoAt > EVERY && !swapping) {
+      autoAt = now;
+      VIEW = NAMES[(NAMES.indexOf(VIEW) + 1) % NAMES.length];
+      boardKey = '';
+      markView();
+    }
+    pollTrack();
+    if (list.length || (VIEW === 'track' && TRACK && !DEMO)) {   // a followed flight shows even when the sky here is empty
+      if (list.length) {
+        p = choose(list);
+        drawPlate(p);
+        if (!swapping) telemetry(p);
+        drawBlips(galleryLayer, list, 96);
+      }
+      if (!swapping || STILL[VIEW]) drawScene(list, p, now);
       if (VIEW === 'board') drawBoard(list);
       if (VIEW === 'radar') drawScope(list);
       if (VIEW === 'poster') drawSky(now, p);
       ['status', 'bStatus', 'sStatus'].forEach(function (id) { text(id, DEMO ? 'OVERHEAD NOW (DEMO)' : 'OVERHEAD NOW'); });
       text('bClock', timeFmt.format(now));
-      showOnly(VIEWS[VIEW], now - p.t > 30000 ? ' late' : '');   // amber dot: gliding on older data
+      showOnly(VIEWS[VIEW], p && now - p.t > 30000 ? ' late' : '');   // amber dot: gliding on older data
       $('standby').className = 'view';
     } else {
       showOnly('');
       setBar(false);
       boardKey = '';
+      sceneAt = 0;
       $('standby').className = 'view show';
       current = '';
       plateKey = '';
@@ -1203,12 +1823,23 @@
     if (done && done.catch) done.catch(function () { });
   }
   document.addEventListener('dblclick', function (e) { if (!$('views').contains(e.target)) fullscreen(); });
-  $('views').addEventListener('click', function (e) { if (VIEWS[e.target.value]) setView(e.target.value); });
+  $('views').addEventListener('click', function (e) {
+    if (e.target.value === 'auto') setAuto(!AUTO); else if (e.target.value) setView(e.target.value);
+  });
+  var touchX = null, touchY = 0;
+  document.addEventListener('touchstart', function (e) { touchX = e.touches[0].clientX; touchY = e.touches[0].clientY; }, { passive: true });
+  document.addEventListener('touchend', function (e) {
+    if (touchX === null) return;
+    var dx = e.changedTouches[0].clientX - touchX, dy = e.changedTouches[0].clientY - touchY;
+    touchX = null;
+    if (Math.abs(dx) > 60 && Math.abs(dx) > 2 * Math.abs(dy)) stepView(dx < 0 ? 1 : -1);
+  });
   document.addEventListener('keydown', function (e) {
     var step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
     if (e.ctrlKey || e.metaKey || e.altKey) return;
-    if (step) setView(NAMES[(NAMES.indexOf(VIEW) + step + NAMES.length) % NAMES.length]);
-    else if (/^[1-4]$/.test(e.key)) setView(NAMES[e.key - 1]);
+    if (step) stepView(step);
+    else if (/^[1-9]$/.test(e.key)) setView(NAMES[e.key - 1]);
+    else if (e.key === 'a' || e.key === 'A') setAuto(!AUTO);
   });
   document.addEventListener('keydown', function (e) { if ((e.key === 'f' || e.key === 'F') && !e.ctrlKey && !e.metaKey) fullscreen(); });
 
