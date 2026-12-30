@@ -32,7 +32,13 @@ Keys 1 to 9 jump to the first nine. Press A, or use `?view=auto`, to rotate thro
 | `spotter` | A numbered card for each aircraft |
 | `kids` | Where it is going, in big words |
 
-When nothing is in range, all views fade to a clock.
+Every view shows the date and time (UK time) in a corner. When nothing is in range, all views fade to a clock.
+
+## Aircraft
+
+Each aircraft is drawn in your browser from a 3D model of its type, painted in its airline's livery. About 37 airlines have their full livery; the rest get a plain scheme in the airline's colours or a neutral one. Special one-off paint jobs are not covered. A type without its own model uses the closest one.
+
+A model is 1 to 8 MB and downloads the first time that type appears. If the TV has no WebGL, or a model cannot be loaded, a simpler drawing is shown.
 
 ## Options
 
@@ -59,8 +65,9 @@ Double-click or press F for full screen.
 - Positions: [adsb.lol](https://adsb.lol) (ODbL), then [AvioADSB](https://avioadsb.org) (CC BY-NC 4.0, non-commercial use only).
 - Aircraft and routes: [hexdb.io](https://hexdb.io), then [adsbdb.com](https://www.adsbdb.com).
 - Coastlines: [Natural Earth](https://www.naturalearthdata.com) (public domain), loaded from cdn.jsdelivr.net by the map views.
+- Aircraft shapes: [Flightradar24/fr24-3d-models](https://github.com/Flightradar24/fr24-3d-models), many originally from FlightGear (GPL-2.0), loaded from cdn.jsdelivr.net and not included here.
 - adsb.lol and hexdb.io do not allow direct browser access, so they are read through the public relay `proxy.cors.dev`. The relay sees the coordinates you use.
 - The free feeds have daily limits. When they run out, the page says "NO SIGNAL" until they answer again.
 
-Aircraft drawings are simplified originals. This project is not affiliated with any airline or display maker.
+Airline names and marks belong to their owners. This project is not affiliated with any airline or display maker.
 Not for navigation or safety use.
