@@ -44,12 +44,12 @@
   adsb.lol and hexdb.io are read through the public relay proxy.cors.dev.
 -->
 <style>
-  /* 1rem = 1% of a 16:9 landscape screen, or 1/56 of the width held upright.
+  /* 1rem = 0.88% of a 16:9 landscape screen, or 1/61 of the width held upright: these four lines set the size of everything.
      Every view fills the whole screen; longer screens get more room, not black bars. */
-  html { font-size: 1vw; }
-  @media (min-aspect-ratio: 16/9) { html { font-size: 1.7778vh; } }
-  @media (max-aspect-ratio: 1/1) { html { font-size: 1.7857vw; } }
-  @media (max-aspect-ratio: 1/1) and (min-aspect-ratio: 10/13) { html { font-size: 1.3736vh; } }
+  html { font-size: .88vw; }
+  @media (min-aspect-ratio: 16/9) { html { font-size: 1.5644vh; } }
+  @media (max-aspect-ratio: 1/1) { html { font-size: 1.6429vw; } }
+  @media (max-aspect-ratio: 1/1) and (min-aspect-ratio: 10/13) { html { font-size: 1.2637vh; } }
 
   :root {
     --bg: #000; --ink: #f4f3ef; --mid: #a3a29e; --low: #74736f; --line: #30302d; --edge: #55544f; --dim: #5b5a56;
@@ -286,13 +286,19 @@
   #dStyles svg { margin-right: .9rem; }
   #dRange { min-width: 7.4rem; text-align: center; font-weight: 600; }
   .gap { width: .1rem; height: 2.6rem; margin: 0 .7rem; background: var(--line); }
-  #dTheme svg, #dFull svg { margin-right: .7rem; }
+  #dTheme svg, #dFull svg, #dPlace svg { margin-right: .7rem; }
+  #dPlaceName { display: inline-block; vertical-align: middle; max-width: 15rem; overflow: hidden; text-overflow: ellipsis; }
 
   #panel { position: absolute; z-index: 6; top: 0; left: 0; width: 100%; height: 100%; display: flex; flex-direction: column; padding: calc(var(--padt) - 1rem) calc(var(--padx) - 1rem) var(--padb); background: var(--bg); color: var(--ink); overflow-y: auto; scrollbar-width: none; visibility: hidden; }
   #panel::-webkit-scrollbar { display: none; }
   .picking #panel { visibility: visible; }
   .controls { flex: none; display: flex; align-items: flex-end; padding: 0 1rem 2.2rem; }
   .controls h2 { font-size: 1.5rem; font-weight: 400; color: var(--mid); margin-bottom: .8rem; }
+  .home { flex: none; width: 25rem; margin-right: 5rem; }
+  .home button { display: flex; align-items: center; width: 100%; height: 4.4rem; padding: 0 1.6rem; border-radius: 1.1rem; background: var(--well); font-size: 1.7rem; font-weight: 600; text-align: left; }
+  .home svg { flex: none; width: 2rem; height: 2rem; margin-right: .9rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
+  .home span { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .home i { flex: none; margin-left: 1rem; font-style: normal; font-weight: 400; color: var(--mid); }
   .range { flex: 1; margin-right: 5rem; }
   .range .value { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: .6rem; }
   .range b { font-size: 4rem; line-height: 1; font-weight: 700; letter-spacing: -.02em; }
@@ -314,6 +320,27 @@
   .card span { display: block; margin-top: .8rem; font-size: 1.7rem; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .card.on svg { box-shadow: 0 0 0 .3rem var(--bg), 0 0 0 .65rem var(--key); }
   .card.on span { font-weight: 700; }
+  .credit { flex: none; margin: 1.4rem 1rem -1.6rem; font-size: 1.3rem; color: var(--mid); }
+  .credit a { color: inherit; }
+  #finder { display: none; padding: 0 1rem; }
+  .finding .controls, .finding #styles, .finding .credit { display: none; }
+  .finding #finder { display: block; }
+  .ask { display: flex; justify-content: space-between; align-items: center; margin-bottom: 2.4rem; }
+  .ask h1 { font-size: 3.4rem; line-height: 1.2; font-weight: 700; letter-spacing: -.02em; }
+  #seek { display: flex; }
+  #seek input { flex: 1; min-width: 0; height: 5rem; padding: 0 1.8rem; border: .1rem solid var(--edge); border-radius: 1.1rem; background: var(--sheet); color: var(--ink); font: inherit; font-size: 2rem; -webkit-appearance: none; appearance: none; -webkit-user-select: text; user-select: text; }
+  #seek input:focus { border-color: var(--ink); }
+  #seek input::placeholder { color: var(--mid); opacity: 1; }
+  #seek button, #fBack { flex: none; height: 5rem; padding: 0 2.2rem; border-radius: 1.1rem; background: var(--well); font-size: 1.8rem; white-space: nowrap; }
+  #seek button { margin-left: 1.2rem; }
+  #seek #fGo { background: var(--key); color: var(--keyink); font-weight: 600; }
+  #fNote { margin: 2.6rem 0 1rem; min-height: 2.4rem; font-size: 1.7rem; line-height: 1.4; color: var(--mid); }
+  #found { display: flex; flex-wrap: wrap; margin: 0 -.6rem; }
+  #found button { width: calc(33.333% - 1.2rem); display: flex; flex-direction: column; justify-content: flex-start; margin: .6rem; padding: 1.3rem 1.8rem; border-radius: 1.1rem; background: var(--well); text-align: left; }
+  #found button.on { box-shadow: 0 0 0 .3rem var(--key); }
+  #found b { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #found b { max-width: 100%; font-size: 2rem; font-weight: 600; line-height: 1.35; }
+  #found span { display: block; font-size: 1.6rem; line-height: 1.4; color: var(--mid); }
   .keys button:focus, .keys input:focus { outline: .3rem solid var(--warn); outline-offset: .2rem; }
   button:focus, input:focus { outline: none; }
 
@@ -341,7 +368,7 @@
     .cell p { font-size: 4.4rem; }
 
     .heaven { bottom: 34rem; }
-    #pPlane { width: 55rem; height: 18.05rem; }
+    #pPlane { width: 52rem; height: 17.06rem; }
     .orb { width: 13rem; height: 13rem; top: 11%; }
     .art .cap { font-size: 1.45rem; letter-spacing: .03em; }
     .art .foot { height: 34rem; padding-top: 2.2rem; }
@@ -372,14 +399,20 @@
     .sf .gauges .line { width: 50%; margin-top: 1.6rem; }
     .sf .line .set { margin-right: .8rem; }
 
-    #dock { flex-wrap: wrap; justify-content: center; width: 50rem; font-size: 2rem; bottom: var(--padb); }
-    #dock button { height: 5.4rem; min-width: 5.4rem; }
+    #dock { flex-wrap: wrap; justify-content: center; width: 54.5rem; font-size: 2.1rem; bottom: var(--padb); }
+    #dock button { height: 5.9rem; min-width: 5.9rem; }
+    #dock #dPlace { order: 1; }
+    #dNext + .gap { order: 2; }
+    #dNext + .gap ~ * { order: 3; }
+    #dPlaceName { max-width: 11rem; }
     #dock svg { width: 2.4rem; height: 2.4rem; }
-    #dStyles { min-width: 30rem !important; }
+    #dStyles { min-width: 22rem !important; }
     .gap { display: none; }
     #dNext + .gap { display: block; width: 100%; height: 0; margin: 0; }
     .controls { flex-wrap: wrap; padding: 0 .8rem 2.4rem; }
     .controls h2 { font-size: 1.8rem; }
+    .home { width: 100%; margin: 0 0 2.4rem; }
+    .home button { height: 5.6rem; font-size: 2.1rem; }
     .range { flex: none; width: 100%; margin: 0 0 2.4rem; }
     .range b { font-size: 5rem; }
     .range small { font-size: 1.9rem; }
@@ -390,7 +423,17 @@
     #pClose { height: 5.6rem; font-size: 2.1rem; }
     .card { width: 33.333%; padding: .8rem; }
     .card span { font-size: 1.9rem; }
-    #toast { bottom: calc(var(--padb) + 13rem); font-size: 2.1rem; width: 46rem; }
+    .credit { margin: 2rem .8rem 0; font-size: 1.7rem; }
+    #seek { flex-wrap: wrap; }
+    #seek input { flex: none; width: 100%; height: 6.4rem; margin-bottom: 1.2rem; font-size: 2.6rem; }
+    #seek button { flex: 1; height: 6rem; font-size: 2.1rem; }
+    #seek #fGo { margin-left: 0; }
+    #fBack { height: 5.6rem; font-size: 2.1rem; }
+    #fNote { font-size: 2rem; }
+    #found button { width: calc(100% - 1.2rem); }
+    #found b { font-size: 2.3rem; }
+    #found span { font-size: 1.9rem; }
+    #toast { bottom: calc(var(--padb) + 14rem); font-size: 2.1rem; width: 46rem; }
   }
   /* Nearly square, like a tablet held upright: less height to share. */
   @media (max-aspect-ratio: 1/1) and (min-aspect-ratio: 3/5) {
@@ -411,7 +454,9 @@
     #dock svg { width: 3rem; height: 3rem; }
     #dStyles { min-width: 24rem !important; }
     .controls h2, .range small { font-size: 2rem; }
-    .slide button, #pClose { height: 6.2rem; min-width: 6.2rem; font-size: 2.4rem; }
+    .slide button, #pClose, .home button, #seek button, #seek input, #fBack { height: 6.4rem; min-width: 6.2rem; font-size: 2.4rem; }
+    #found b { font-size: 2.4rem; }
+    #found span, #fNote { font-size: 2rem; }
     .seg button { height: 5.4rem; font-size: 2.2rem; }
     .slide input { height: 6.2rem; }
     .slide input::-webkit-slider-thumb { width: 3.8rem; height: 3.8rem; margin-top: -1.6rem; }
@@ -537,6 +582,8 @@
   <button id="dStyles"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h7v6H4zM13 5h7v6h-7zM4 13h7v6H4zM13 13h7v6h-7z"></path></svg><span id="dName"></span></button>
   <button id="dNext" aria-label="Next style"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg></button>
   <i class="gap"></i>
+  <button id="dPlace" aria-label="Change location"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21c4.5-5 7-8.3 7-11.5a7 7 0 0 0-14 0C5 12.7 7.5 16 12 21z"></path><circle cx="12" cy="9.5" r="2.3"></circle></svg><span id="dPlaceName"></span></button>
+  <i class="gap"></i>
   <button id="dLess" aria-label="Smaller scan range"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"></path></svg></button>
   <span id="dRange"></span>
   <button id="dMore" aria-label="Larger scan range"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14"></path></svg></button>
@@ -547,6 +594,10 @@
 
 <section id="panel" role="dialog" aria-label="Styles and settings">
   <div class="controls">
+    <div class="home">
+      <h2>Location</h2>
+      <button id="pHome"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21c4.5-5 7-8.3 7-11.5a7 7 0 0 0-14 0C5 12.7 7.5 16 12 21z"></path><circle cx="12" cy="9.5" r="2.3"></circle></svg><span id="hName"></span><i>Change</i></button>
+    </div>
     <div class="range">
       <h2 id="rLabel">Scan range</h2>
       <div class="value"><b id="rValue"></b><small id="rCount"></small></div>
@@ -563,6 +614,17 @@
     <button id="pClose">Close</button>
   </div>
   <div id="styles"></div>
+  <p class="credit">Flight data: <a href="https://adsb.lol" target="_blank" rel="noopener">adsb.lol</a> and <a href="https://avioadsb.org" target="_blank" rel="noopener">AvioADSB</a>. Aircraft and routes: <a href="https://hexdb.io" target="_blank" rel="noopener">hexdb.io</a> and <a href="https://www.adsbdb.com" target="_blank" rel="noopener">adsbdb.com</a>. Place search: <a href="https://open-meteo.com" target="_blank" rel="noopener">Open-Meteo</a>, <a href="https://www.geonames.org" target="_blank" rel="noopener">GeoNames</a> and <a href="https://postcodes.io" target="_blank" rel="noopener">postcodes.io</a>.</p>
+  <div id="finder">
+    <div class="ask"><h1>Change location</h1><button id="fBack">Back</button></div>
+    <form id="seek" action="#">
+      <input id="fText" type="text" placeholder="Town, UK postcode, or latitude, longitude" aria-label="Town, UK postcode, or latitude and longitude" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search" maxlength="60">
+      <button id="fGo" type="submit">Search</button>
+      <button id="fHere" type="button">Use my location</button>
+    </form>
+    <p id="fNote" role="status"></p>
+    <div id="found"></div>
+  </div>
 </section>
 <div id="toast" role="status"></div>
 
@@ -587,15 +649,19 @@
     var raw = Q.get(name), v = parseFloat(raw);
     return raw === null || !isFinite(v) || v < min || v > max ? fallback : v;
   }
-  var HOME = { lat: num('lat', 53.725, -90, 90), lon: num('lon', -1.863, -180, 180) };
+  // Where to look from: the address first, then the place chosen on screen, then Halifax.
+  var START = { name: 'Halifax', note: 'England, United Kingdom', lat: 53.725, lon: -1.863 };
+  function isSpot(s) { return !!s && isNum(s.lat) && isNum(s.lon) && Math.abs(s.lat) <= 90 && Math.abs(s.lon) <= 180; }
+  var base = store.get('overhead.home');
+  if (Q.has('lat') || Q.has('lon') || !isSpot(base)) base = START;
+  var HOME = { lat: num('lat', base.lat, -90, 90), lon: num('lon', base.lon, -180, 180) };
   var kept = store.get('overhead.radius');
   var RADIUS = num('radius', isNum(kept) && kept >= 1 && kept <= 100 ? kept : 15, 1, 100);    // changed by the controls
   var THEMES = { light: 1, dark: 1, auto: 1 };
   var THEME = THEMES[Q.get('theme')] ? Q.get('theme') : THEMES[store.get('overhead.theme')] ? store.get('overhead.theme') : 'auto';
   var CLOSEST = Q.get('mode') === 'closest';
   var DEMO = Q.has('demo') && Q.get('demo') !== '0' ? (Q.get('demo') || '1') : '';
-  var isDefault = HOME.lat === 53.725 && HOME.lon === -1.863;
-  var PLACE = (Q.get('name') || (isDefault ? 'Halifax' : 'Home')).slice(0, 24);
+  var PLACE = String(Q.get('name') || (HOME.lat === base.lat && HOME.lon === base.lon && base.name) || 'Home').slice(0, 24);
   // A setting changed on screen also replaces one given in the address, so a reload keeps it.
   function remember(key, v) {
     store.set('overhead.' + key, v);
@@ -743,11 +809,12 @@
       return Promise.resolve();
     }
     function attempt(f) {
-      var sent = f.sent = Date.now(), wide = reach();
+      var sent = f.sent = Date.now(), wide = reach(), from = HOME.lat + '/' + HOME.lon;
       return f.get().then(function (j) {
         var list = j.ac || j.aircraft;
         if (!Array.isArray(list)) throw new Error('unexpected reply');
         f.fails = 0;
+        if (from !== HOME.lat + '/' + HOME.lon) return;         // the location was changed meanwhile
         lastReach = wide;
         lastGood = Date.now();
         ingest(list, (sent + lastGood) / 2);       // the snapshot was taken about half way through the request
@@ -1877,6 +1944,8 @@
   function markControls() {
     text('dName', AUTO ? ALL[VIEW][1] + ', changing' : ALL[VIEW][1]);
     text('dRange', RADIUS + ' NM');
+    text('dPlaceName', PLACE);
+    text('hName', PLACE);
     text('rValue', RADIUS + ' NM');
     text('rCount', inRange());
     if (+$('rSlide').value !== RADIUS) $('rSlide').value = RADIUS;
@@ -1898,13 +1967,13 @@
     keepPanel();
   }
   function closePanel() {
-    document.body.classList.remove('picking', 'keys');
+    document.body.classList.remove('picking', 'keys', 'finding');
     if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
   }
   function keepPanel() { clearTimeout(panelTimer); panelTimer = setTimeout(closePanel, 90000); }     // a TV should not be left on the chooser
   // Arrow keys and TV remotes: go to the nearest control in that direction.
   function moveFocus(key) {
-    var all = [].slice.call($('panel').querySelectorAll('button, input')), cur = document.activeElement;
+    var all = [].slice.call($('panel').querySelectorAll('button, input')).filter(function (n) { return n.getClientRects().length; }), cur = document.activeElement;
     if (all.indexOf(cur) < 0) return all[0].focus();
     var a = cur.getBoundingClientRect(), ax = (a.left + a.right) / 2, ay = (a.top + a.bottom) / 2, best = null, score = Infinity;
     all.forEach(function (n) {
@@ -1916,6 +1985,113 @@
       if (along + off * 2 < score) { score = along + off * 2; best = n; }
     });
     if (best) { best.focus(); if (best.scrollIntoView && best.className.indexOf('card') === 0) best.scrollIntoView({ block: 'nearest' }); }
+  }
+
+  // --- choosing a location
+  var fromDock = false, asking = 0;
+  function finding() { return document.body.classList.contains('finding'); }
+  function openFinder(dock, keys) {
+    fromDock = dock;
+    if (!panelOpen()) openPanel(false);
+    document.body.classList.add('finding');
+    if (keys) document.body.classList.add('keys');
+    $('panel').scrollTop = 0;
+    $('fText').value = '';
+    showRecent();
+    $('fText').focus();
+  }
+  function closeFinder() {
+    asking++;                                             // an answer still on its way is no longer wanted
+    if (fromDock) return closePanel();
+    document.body.classList.remove('finding');
+    $('panel').scrollTop = 0;
+    $('pHome').focus();
+  }
+  function list(spots, note) {
+    text('fNote', note);
+    $('found').innerHTML = '';
+    spots.forEach(function (s) {
+      var b = document.createElement('button'), n = document.createElement('b'), t = document.createElement('span');
+      n.textContent = s.name;
+      t.textContent = s.note || s.lat.toFixed(3) + ', ' + s.lon.toFixed(3);
+      b.appendChild(n);
+      b.appendChild(t);
+      if (s.lat === HOME.lat && s.lon === HOME.lon) b.className = 'on';
+      b.addEventListener('click', function () { setHome(s); });
+      $('found').appendChild(b);
+    });
+  }
+  function beenTo() {
+    var kept = store.get('overhead.places');
+    kept = Array.isArray(kept) ? kept.filter(function (s) { return isSpot(s) && s.name; }) : [];
+    return kept.concat(START).filter(function (s, i, all) { return all.map(function (o) { return o.lat + '/' + o.lon; }).indexOf(s.lat + '/' + s.lon) === i; });
+  }
+  function showRecent() { list(beenTo(), 'Recent locations'); }
+  function spot(name, note, lat, lon) { return { name: String(name).slice(0, 24), note: note, lat: Math.round(lat * 1000) / 1000, lon: Math.round(lon * 1000) / 1000 }; }
+  function lookUp(q) {
+    var pair = q.match(/^(-?\d+(?:\.\d+)?)\s*[,\s]\s*(-?\d+(?:\.\d+)?)$/), code = q.toUpperCase().replace(/\s+/g, '');
+    if (pair) {
+      var at = spot('Home', '', +pair[1], +pair[2]);
+      return isSpot(at) ? Promise.resolve([at]) : Promise.reject(new Error('range'));
+    }
+    var full = /^[A-Z]{1,2}\d[A-Z\d]?\d[A-Z]{2}$/.test(code), half = /^[A-Z]{1,2}\d[A-Z\d]?$/.test(code);
+    if (full || half) return getJSON('https://api.postcodes.io/' + (full ? 'postcodes/' : 'outcodes/') + code).then(function (j) {
+      var r = j.result, area = [].concat(r.admin_district || [])[0] || [].concat(r.country || [])[0] || 'United Kingdom';
+      return [spot(area, full ? r.postcode : r.outcode, r.latitude, r.longitude)];
+    }).catch(function (e) { if (e.status === 404) return []; throw e; });
+    return getJSON('https://geocoding-api.open-meteo.com/v1/search?count=9&language=en&name=' + encodeURIComponent(q)).then(function (j) {
+      return (j.results || []).filter(function (r) { return isNum(r.latitude) && isNum(r.longitude); }).map(function (r) {
+        var area = [r.admin2, r.admin1, r.country].filter(function (a, i, all) { return a && a !== r.name && all.indexOf(a) === i; });
+        return spot(r.name, area.join(', '), r.latitude, r.longitude);
+      });
+    });
+  }
+  function search() {
+    var q = $('fText').value.trim(), mine = ++asking;
+    if (q.length < 2) return showRecent();
+    list([], 'Searching');
+    lookUp(q).then(function (spots) {
+      if (mine !== asking) return;
+      list(spots, spots.length ? 'Choose a location' : 'Nothing found for “' + q + '”. Check the spelling, or try a larger town nearby.');
+      if (spots.length && document.activeElement === $('fText') && document.body.classList.contains('keys')) $('found').firstChild.focus();
+    }).catch(function (e) {
+      if (mine === asking) list([], e.message === 'range' ? 'Latitude goes from -90 to 90 and longitude from -180 to 180.' : 'The search did not answer. Check the connection and try again.');
+    });
+  }
+  function useMine() {
+    var mine = ++asking;
+    if (!navigator.geolocation) return list(beenTo(), 'This browser cannot share its location. Search for a town instead.');
+    list([], 'Finding your location');
+    navigator.geolocation.getCurrentPosition(function (r) {
+      if (mine === asking) setHome(spot('Home', 'Found by this device', r.coords.latitude, r.coords.longitude));
+    }, function (e) {
+      if (mine === asking) list(beenTo(), e.code === 1 ? 'This browser is not allowed to share its location. Search for a town instead.' : 'Your location could not be found. Search for a town instead.');
+    }, { timeout: 15000, maximumAge: 600000 });
+  }
+  function setHome(s) {
+    HOME.lat = s.lat;
+    HOME.lon = s.lon;
+    PLACE = s.name;
+    store.set('overhead.home', s);
+    store.set('overhead.places', [s].concat(beenTo().filter(function (o) { return o.lat !== s.lat || o.lon !== s.lon; })).slice(0, 6));
+    ['lat', 'lon', 'name'].forEach(function (k) { Q.delete(k); });          // the choice replaces one given in the address
+    var left = String(Q);
+    try { history.replaceState(null, '', location.pathname + (left ? '?' + left : '') + location.hash); } catch (e) { /* not allowed here */ }
+    asking++;
+    if (!DEMO) {                                          // nothing seen from the old place counts here
+      planes = {};
+      around = [];
+      current = '';
+      lastGood = lastReach = 0;
+      startedAt = Date.now();
+      feeds.forEach(function (f) { if (!f.fails) f.sent = 0; });
+    }
+    redraw();
+    text('place', PLACE + ', ' + RADIUS + ' NM');
+    markControls();
+    closePanel();
+    render();
+    toast('Now watching the sky over ' + PLACE);
   }
 
   // --- flap board: as many rows as fit
@@ -2204,7 +2380,7 @@
         if (UP) {
           w = Math.min(R - M + 40, (room / 2 - 60) * 640 / 210); X = cx - w / 2 + (i ? 30 : -30); Y = T + 116 + i * room / 2;
         } else {
-          w = Math.min(i ? SW * .36 : SW * .51, (room - 60) * 640 / 210); X = i ? R - w : M - 20; Y = T + 100 + (room - 50 - w * .328) * (i ? .3 : .6);
+          w = Math.min(i ? SW * .33 : SW * .47, (room - 60) * 640 / 210); X = i ? R - w : M - 20; Y = T + 100 + (room - 50 - w * .328) * (i ? .3 : .6);
         }
         s += drawing(x.p, x.d, wide(X), wide(Y), wide(w)) + tx(wide(X + w / 2), wide(Y + w * .328 + 34), 32, (i + 1) + ' · ' + x.d.name, { a: 'middle', c: cap, k: 'm' });
         var end = UP ? R : R - 270;
@@ -2390,7 +2566,7 @@
       var p = c.p, d = c.d, spec = SPEC[p.type], s = '', i, pen = c.pen, cx = SW / 2, W = R - M;
       for (i = 0; i <= SW; i += 44) s += ln(i, 0, i, SH, 'var(--grid)', i % 220 ? 1 : 2, 'opacity=".09"');
       for (i = 0; i <= SH; i += 44) s += ln(0, i, SW, i, 'var(--grid)', i % 220 ? 1 : 2, 'opacity=".09"');
-      var box = UP ? 330 : 176, w = Math.min(UP ? SW - 40 : W * .84, (B - T - 100 - box - 190) * 640 / 210), x0 = cx - w / 2, y0 = T + 100 + Math.max(0, (B - T - 290 - box - w * .328) / 2), dim = Math.round(y0 + w * .328 + 50);
+      var box = UP ? 330 : 176, w = Math.min(UP ? SW - 80 : W * .77, (B - T - 100 - box - 190) * 640 / 210), x0 = cx - w / 2, y0 = T + 100 + Math.max(0, (B - T - 290 - box - w * .328) / 2), dim = Math.round(y0 + w * .328 + 50);
       s += tx(M, T + 68, UP ? 32 : 36, 'Technical drawing', { k: 'm' }) + tx(R, T + 68, UP ? 30 : 36, live(c.now), { a: 'end', k: 'm' }) + drawing(p, d, wide(x0), wide(y0), wide(w), undefined, pen);
       var half = { narrow: 250, small: 220, wide: 290, quad: 295, 'super': 290, rear: 205, prop: 215, light: 170, heli: 210 }[d.shape] * w / 640, a = Math.round(cx - half), b = Math.round(cx + half), pic = picture(p, d, pen, east(p));
       if (pic.url) { a = Math.round(x0 + pic.x0 * w / 640); b = Math.round(x0 + pic.x1 * w / 640); }
@@ -2407,7 +2583,7 @@
       var s = bx(x - 38, y - 10, e - x + 76, low - y + 20, 'none', 'stroke="var(--type)" stroke-width="4"') + bx(x - 26, y + 2, e - x + 52, low - y - 4, 'none', 'stroke="var(--type)" stroke-width="2"');
       s += tx(x, y + 64, UP ? 32 : 38, 'Spotter card', { b: 600, k: 'm', w: 420 }) + tx(e, y + 64, UP ? 30 : 38, live(c.now), { a: 'end', k: 'm' }) + ln(x, y + 90, e, y + 90);
       var facts = [['Registration', d.reg || d.name], ['Airline', d.operator], ['Callsign', d.call || d.name], ['Maker', maker], ['First flew', spec ? spec[2] : 'Not on file'], ['Length', spec ? spec[0].toFixed(1) + ' m' : 'Not on file'], [d.shape === 'heli' ? 'Rotor' : 'Wingspan', spec ? spec[1].toFixed(1) + ' m' : 'Not on file']];
-      var w = UP ? e - x : Math.round((e - x) * .61), top = y + 120, fact = 104, h = UP ? low - top - 150 - 4 * 112 - 40 : low - top - 190, pw = Math.min(w - 30, (h - 40) * 640 / 210);
+      var w = UP ? e - x : Math.round((e - x) * .61), top = y + 120, fact = 104, h = UP ? low - top - 150 - 4 * 112 - 40 : low - top - 190, pw = Math.min(w - 90, (h - 70) * 640 / 210);
       s += '<clipPath id="card"><rect x="' + x + '" y="' + top + '" width="' + w + '" height="' + h + '"/></clipPath><g clip-path="url(#card)"><g transform="translate(' + x + ' ' + top + ')">' + skyBands(h, w) + '</g><circle cx="' + (x + w * .8) + '" cy="' + (top + h * .26) + '" r="72" fill="var(--orb)"/>' + cloud(x + w * .05, top + h * .1, 1.4) + cloud(x + w * .72, top + h * .72, 1.2) + '</g>' +
         bx(x, top, w, h, 'none', 'stroke="var(--type)" stroke-width="4"') + drawing(p, d, wide(x + (w - pw) / 2), wide(top + (h - pw * .328) / 2), wide(pw));
       s += tx(x, top + h + 88, 78, d.model, { b: 800, w: w }) + tx(x, top + h + 144, 36, 'Card no. ' + cardNumber(p.hex) + ' · ' + (d.from ? city(d.from) + ' to ' + city(d.to) : 'Route not on file'), soft({ w: w }));
@@ -2425,7 +2601,7 @@
       var s = skyBands(SH) + '<circle cx="' + SW * .77 + '" cy="' + (T + (UP ? 260 : 210)) + '" r="105" fill="var(--orb)"/>' + cloud(SW * .06, T + 140, 2.2) + cloud(SW * .78, SH * .36, 1.7) + (UP ? cloud(SW * .3, SH * .5, 1.6) : '');
       var tall = [[29032, 'Mount Everest'], [15774, 'Mont Blanc'], [4413, 'Ben Nevis'], [3209, 'Scafell Pike'], [1016, 'the Shard'], [518, 'Blackpool Tower']].filter(function (t) { return p.alt > t[0]; })[0];
       var say = d.from ? 'This plane is flying to ' + city(d.to) + '!' : d.shape === 'heli' ? 'Look, a helicopter!' : 'Look, it’s ' + d.name + '!', high = tall ? 'It is higher than ' + tall[1] + '!' : 'It is flying very low!';
-      var lines = UP ? wrap(say, 19) : [say], more = UP ? wrap(high, 24) : [high], h = (UP ? 90 : 96) + lines.length * 88 + more.length * 70, w = UP ? SW - 70 : W * .86, y = B - 130 - h, pw = Math.min(UP ? SW - 40 : W * .72, (y - T - 130) * 640 / 210);
+      var lines = UP ? wrap(say, 19) : [say], more = UP ? wrap(high, 24) : [high], h = (UP ? 90 : 96) + lines.length * 88 + more.length * 70, w = UP ? SW - 70 : W * .86, y = B - 130 - h, pw = Math.min(UP ? SW - 80 : W * .66, (y - T - 130) * 640 / 210);
       s += header('The sky over ' + PLACE, c.now, cap) + drawing(p, d, wide(cx - pw / 2), wide(T + 110 + (y - T - 120 - pw * .328) / 2), wide(pw)) + bx(wide(cx - w / 2), y, wide(w), h, 'var(--paper)', 'rx="44" stroke="var(--type)" stroke-width="6"');
       lines.forEach(function (t, i) { s += tx(cx, y + 118 + i * 88, 86, t, { a: 'middle', b: 800, w: w - 80, lc: 1 }); });
       more.forEach(function (t, i) { s += tx(cx, y + 118 + lines.length * 88 + i * 70 + 4, 58, t, { a: 'middle', b: 700, c: 'var(--red)', w: w - 80 }); });
@@ -2453,6 +2629,7 @@
         if (!UP) { k = Math.min(W / 1750, h / 580); at = [-604, 0, 604].map(function (x) { return [cx + x * k * Math.min(1.12, W / 1750 / k), top + h / 2 + 10 * k]; }); }
         else if (h / 3 > 420) { k = Math.min(W / 640, h / 3 / 575); at = [1, 3, 5].map(function (i) { return [cx, top + i * h / 6 + 10 * k]; }); }
         else { k = Math.min(W / 1100, h / 1130); at = [[cx - 280 * k, top + h * .25], [cx + 280 * k, top + h * .25], [cx, top + h * .76]]; }
+        k *= .92;                                             // a little air around the dials
         function round(i, inside, unit) { return dial(at[i][0].toFixed(0), at[i][1].toFixed(0), k.toFixed(3), inside + tx(0, 118, 62, '', { a: 'middle', b: 700, k: 'v' + (i + 1) }) + tx(0, 160, 30, unit, { a: 'middle', c: grey })); }
         root.innerHTML = '<div class="art bare' + (isLight() ? ' lit' : '') + '"><svg viewBox="0 0 ' + SW + ' ' + SH + '">' + tx(M, T + 62, 34, '', { b: 600, k: 'who', w: W * .5 }) + tx(R, T + 62, UP ? 30 : 34, '', { a: 'end', k: 'm when' }) +
           round(0, ticks(60, -135, 270, 10, function (i) { return i * 10; }) + '<path class="needle n1" d="M-7 30L0-206L7 30Z" fill="' + gold + '"/>' + hub, 'kts') +
@@ -2487,7 +2664,7 @@
 
     led: {   // text is drawn tiny, then every pixel becomes a lamp
       init: function (root) {
-        var C = this.C = UP ? 108 : Math.max(192, Math.round(108 * SW / SH)), L = this.L = Math.round(C * SH / SW);
+        var C = this.C = UP ? 118 : Math.max(218, Math.round(123 * SW / SH)), L = this.L = Math.round(C * SH / SW);
         root.innerHTML = '<div class="led"><canvas width="' + C * 10 + '" height="' + L * 10 + '"></canvas></div>';
         var small = this.small = document.createElement('canvas'), mask = this.mask = document.createElement('canvas');
         small.width = C; small.height = L; mask.width = C * 10; mask.height = L * 10;
@@ -3034,6 +3211,11 @@
   press('rLess', function () { stepRange(-1); });
   press('rMore', function () { stepRange(1); });
   press('pClose', closePanel);
+  press('dPlace', function () { openFinder(true, false); });
+  press('pHome', function () { openFinder(false, document.body.classList.contains('keys')); });
+  press('fBack', closeFinder);
+  press('fHere', useMine);
+  $('seek').addEventListener('submit', function (e) { e.preventDefault(); search(); });
   $('rSlide').addEventListener('input', function () { setRange(+this.value); });
   $('seg').addEventListener('click', function (e) { if (e.target.value) setTheme(e.target.value); });
   $('styles').addEventListener('click', function (e) {
@@ -3054,12 +3236,13 @@
   });
   document.addEventListener('keydown', function (e) {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
-    var k = e.key, slide = document.activeElement === $('rSlide'), back = k === 'Escape' || k === 'Backspace' || k === 'GoBack' || k === 'BrowserBack' || e.keyCode === 10009 || e.keyCode === 461;   // the last two: Samsung and LG remotes
+    var k = e.key, slide = document.activeElement === $('rSlide'), typing = document.activeElement === $('fText'), back = k === 'Escape' || (k === 'Backspace' && !typing) || k === 'GoBack' || k === 'BrowserBack' || e.keyCode === 10009 || e.keyCode === 461;   // the last two: Samsung and LG remotes
     if (panelOpen()) {
       wake(e);
-      if (back) { e.preventDefault(); closePanel(); }
+      if (back) { e.preventDefault(); if (finding()) closeFinder(); else closePanel(); }
       else if (/^Arrow/.test(k)) {
         if (slide && /Left|Right/.test(k)) return;
+        if (typing && /Left|Right/.test(k) && $('fText').value) return;
         e.preventDefault();
         document.body.classList.add('keys');
         moveFocus(k);
@@ -3072,6 +3255,7 @@
     else if ((k === 'Enter' && !onDock) || k === 'ArrowUp' || k === 'ArrowDown') { e.preventDefault(); openPanel(true); }
     else if (/^[1-9]$/.test(k)) setView(NAMES[k - 1]);
     else if (k === 'a' || k === 'A') setAuto(!AUTO);
+    else if (k === 'l' || k === 'L') { e.preventDefault(); openFinder(true, true); }
     else if (k === 't' || k === 'T') swapTheme();
     else if (k === 'f' || k === 'F') fullscreen();
     else if (k === '+' || k === '=') stepRange(1);

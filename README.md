@@ -12,6 +12,7 @@ Open the page with `?demo=1` for sample flights.
 Seventeen styles, each in light and dark. Move the cursor, tap the screen or press Enter (OK on a TV remote) for the controls:
 
 - **Styles** opens a page with a picture of each style. "Change by itself" rotates through them all.
+- **Location** can be changed on screen: search for a town or UK postcode, type a latitude and longitude, or use the location of the device. The last few are kept to switch between.
 - **Scan range** goes from 1 to 100 nautical miles.
 - **Light, Dark or Original**. Original shows each style in its own colours.
 
@@ -22,6 +23,7 @@ Choices are remembered on that device.
 | Left, right (or swipe) | Previous or next style |
 | Enter, up, down | Open the chooser; arrows move, Enter picks, Escape or Back closes |
 | + and - | Larger or smaller scan range |
+| L | Change location |
 | T | Swap light and dark |
 | 1 to 9 | The first nine styles |
 | A | Rotate through the styles |
@@ -63,7 +65,7 @@ Combine with `&`.
 
 | Option | Meaning |
 |---|---|
-| `lat`, `lon` | Centre point (default: Halifax, UK) |
+| `lat`, `lon` | Centre point (default: the place last chosen on screen, or Halifax, UK) |
 | `radius` | Range in nautical miles, 1 to 100 (default 15, or your last choice) |
 | `theme=light`, `dark` or `auto` | Colours (`auto` is Original) |
 | `name` | Label for your location |
@@ -80,6 +82,7 @@ Combine with `&`.
 
 - Positions: [adsb.lol](https://adsb.lol) (ODbL), then [AvioADSB](https://avioadsb.org) (CC BY-NC 4.0, non-commercial use only).
 - Aircraft and routes: [hexdb.io](https://hexdb.io), then [adsbdb.com](https://www.adsbdb.com).
+- Place search: [Open-Meteo](https://open-meteo.com) with [GeoNames](https://www.geonames.org) data (CC BY 4.0), and [postcodes.io](https://postcodes.io) for UK postcodes. They receive only what is typed in the search box.
 - Coastlines: [Natural Earth](https://www.naturalearthdata.com) (public domain), loaded from cdn.jsdelivr.net by the map views.
 - Aircraft shapes: [Flightradar24/fr24-3d-models](https://github.com/Flightradar24/fr24-3d-models), many originally from FlightGear (GPL-2.0), loaded from cdn.jsdelivr.net and not included here.
 - adsb.lol and hexdb.io do not allow direct browser access, so they are read through the public relay `proxy.cors.dev`. The relay sees the coordinates you use.
