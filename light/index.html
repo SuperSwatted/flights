@@ -125,6 +125,7 @@
   .ring.edge { stroke: var(--edge); }
   .north { fill: var(--mid); font-size: 9px; text-anchor: middle; }
   .home { fill: var(--ink); }
+  .miles { display: none; }
   .blip { transition: transform 1s linear; }
   .blip path { fill: var(--dim); transition: fill .6s ease, transform .6s ease; transform: scale(.72); }
   .blip.on path { fill: var(--ink); transform: scale(1.25); }
@@ -142,6 +143,17 @@
   #bar { position: absolute; top: -.1rem; left: 0; width: 100%; height: .14rem; background: var(--mid); transform: scaleX(0); transform-origin: 0 50%; }
   #bar.run, #pBar.run { animation: fill 12s linear forwards; }
   @keyframes fill { to { transform: scaleX(1); } }
+
+  /* Landscape: the radar takes the empty room beside the flight, centred in it. */
+  @media (min-aspect-ratio: 1001/1000) {
+    .radar { flex: 1; width: auto; margin-right: calc(0rem - var(--padx) / 2); }
+    .radar svg { height: 34rem; margin-top: 1.4rem; }
+    #flight .north { font-size: 6.4px; }
+    #flight .miles { display: block; font-size: 5.6px; fill: var(--low); stroke: var(--bg); stroke-width: 2.4px; paint-order: stroke; text-anchor: middle; }
+    #blips .blip path { transform: scale(.56); }
+    #blips .blip.on path { transform: scale(1); }
+  }
+  @media (min-aspect-ratio: 19/10) { #plate { width: 58rem; } .radar svg { height: 35rem; } }
 
   /* ---------- Aircraft drawing ---------- */
   .plane svg, .plane img { display: block; width: 100%; height: 100%; overflow: visible; object-fit: contain; }
@@ -289,7 +301,8 @@
   #dStyles svg { margin-right: .9rem; }
   #dRange { min-width: 7.4rem; text-align: center; font-weight: 600; }
   .gap { width: .1rem; height: 2.6rem; margin: 0 .7rem; background: var(--line); }
-  #dTheme svg, #dFull svg, #dPlace svg { margin-right: .7rem; }
+  #dTheme svg, #dFull svg, #dPlace svg, #dHold svg { margin-right: .7rem; }
+  .held #dHold { background: var(--key); color: var(--keyink); font-weight: 600; }
   #dPlaceName { display: inline-block; vertical-align: middle; max-width: 15rem; overflow: hidden; text-overflow: ellipsis; }
 
   #panel { position: absolute; z-index: 6; top: 0; left: 0; width: 100%; height: 100%; display: flex; flex-direction: column; padding: calc(var(--padt) - 1rem) calc(var(--padx) - 1rem) var(--padb); background: var(--bg); color: var(--ink); overflow-y: auto; scrollbar-width: none; visibility: hidden; }
@@ -299,6 +312,7 @@
   .controls h2 { font-size: 1.5rem; font-weight: 400; color: var(--mid); margin-bottom: .8rem; }
   .home { flex: none; width: 25rem; margin-right: 5rem; }
   .home button { display: flex; align-items: center; width: 100%; height: 4.4rem; padding: 0 1.6rem; border-radius: 1.1rem; background: var(--well); font-size: 1.7rem; font-weight: 600; text-align: left; }
+  .home button + button { margin-top: .8rem; }
   .home svg { flex: none; width: 2rem; height: 2rem; margin-right: .9rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
   .home span { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .home i { flex: none; margin-left: 1rem; font-style: normal; font-weight: 400; color: var(--mid); }
@@ -442,7 +456,7 @@
   @media (max-aspect-ratio: 1/1) and (min-aspect-ratio: 3/5) {
     .radar { position: absolute; right: 0; bottom: 1rem; width: 15rem; }
     .radar svg { min-height: 0; height: 15rem; }
-    .operator, .craft { width: 34rem; }
+    .operator, .craft { width: 38.5rem; }
     .cell { width: auto; flex: 1; }
     .cell p { font-size: 3rem; }
     .cell i { margin-left: .4rem; font-size: 1.6rem; }
@@ -506,6 +520,7 @@
           <circle class="ring" r="33"></circle>
           <path class="ring" d="M0-99V99M-99 0H99"></path>
           <text class="north" y="-103">N</text>
+          <g class="miles"><text id="ring1" y="35"></text><text id="ring2" y="68"></text></g>
           <circle class="home" r="2.4"></circle>
           <g id="blips"></g>
         </svg>
@@ -597,6 +612,7 @@
   <button id="dNext" aria-label="Next style"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg></button>
   <i class="gap"></i>
   <button id="dPlace" aria-label="Change location"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21c4.5-5 7-8.3 7-11.5a7 7 0 0 0-14 0C5 12.7 7.5 16 12 21z"></path><circle cx="12" cy="9.5" r="2.3"></circle></svg><span id="dPlaceName"></span></button>
+  <button id="dHold"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c1 0 1.6 1.400 1.600 3v3.600l7 4.400v2l-7-2.200v4l2.200 1.700V21L12 20l-3.800 1v-1.500L10.400 17.800v-4l-7 2.200v-2l7-4.400V6c0-1.600.6-3 1.600-3z"></path></svg><span id="dHoldName"></span></button>
   <i class="gap"></i>
   <button id="dLess" aria-label="Smaller scan range"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"></path></svg></button>
   <span id="dRange"></span>
@@ -609,8 +625,9 @@
 <section id="panel" role="dialog" aria-label="Styles and settings">
   <div class="controls">
     <div class="home">
-      <h2>Location</h2>
+      <h2>Location and plane</h2>
       <button id="pHome"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21c4.5-5 7-8.3 7-11.5a7 7 0 0 0-14 0C5 12.7 7.5 16 12 21z"></path><circle cx="12" cy="9.5" r="2.3"></circle></svg><span id="hName"></span><i>Change</i></button>
+      <button id="pPick"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c1 0 1.6 1.400 1.600 3v3.600l7 4.400v2l-7-2.200v4l2.200 1.700V21L12 20l-3.800 1v-1.500L10.400 17.800v-4l-7 2.200v-2l7-4.400V6c0-1.600.6-3 1.600-3z"></path></svg><span id="hPlane"></span><i id="hPick"></i></button>
     </div>
     <div class="range">
       <h2 id="rLabel">Scan range</h2>
@@ -630,11 +647,12 @@
   <div id="styles"></div>
   <p class="credit">Flight data: <a href="https://flyitalyadsb.com" target="_blank" rel="noopener">FlyItalyADSB</a> (CC BY-SA 4.0), <a href="https://adsb.lol" target="_blank" rel="noopener">adsb.lol</a> and <a href="https://avioadsb.org" target="_blank" rel="noopener">AvioADSB</a>. Aircraft and routes: <a href="https://hexdb.io" target="_blank" rel="noopener">hexdb.io</a> and <a href="https://www.adsbdb.com" target="_blank" rel="noopener">adsbdb.com</a>. Place search: <a href="https://open-meteo.com" target="_blank" rel="noopener">Open-Meteo</a>, <a href="https://www.geonames.org" target="_blank" rel="noopener">GeoNames</a> and <a href="https://postcodes.io" target="_blank" rel="noopener">postcodes.io</a>. Aircraft photos: Wikimedia Commons, <a href="photos/credits.html">see every photographer</a>.</p>
   <div id="finder">
-    <div class="ask"><h1>Change location</h1><button id="fBack">Back</button></div>
+    <div class="ask"><h1 id="fTitle">Change location</h1><button id="fBack">Back</button></div>
     <form id="seek" action="#">
       <input id="fText" type="text" placeholder="Town, UK postcode, or latitude, longitude" aria-label="Town, UK postcode, or latitude and longitude" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search" maxlength="60">
       <button id="fGo" type="submit">Search</button>
       <button id="fHere" type="button">Use my location</button>
+      <button id="fAll" type="button">Stop following</button>
     </form>
     <p id="fNote" role="status"></p>
     <div id="found"></div>
@@ -669,6 +687,8 @@
   var base = store.get('overhead.home');
   if (Q.has('lat') || Q.has('lon') || !isSpot(base)) base = START;
   var HOME = { lat: num('lat', base.lat, -90, 90), lon: num('lon', base.lon, -180, 180) };
+  var CHOSEN = { lat: HOME.lat, lon: HOME.lon };      // the chosen place. HOME is what the screen is centred on: that place, or a followed plane outside it
+  var AWAY = false, moves = 0;                      // AWAY: centred on the plane. moves: counts the changes of centre
   var kept = store.get('overhead.radius');
   var RADIUS = num('radius', isNum(kept) && kept >= 1 && kept <= 100 ? kept : 15, 1, 100);    // changed by the controls
   var THEMES = { light: 1, dark: 1, auto: 1 };
@@ -712,7 +732,7 @@
   function move(p, track, nm) {
     return {
       lat: p.lat + nm * Math.cos(track * RAD) / 60,
-      lon: p.lon + nm * Math.sin(track * RAD) / 60 / Math.cos(p.lat * RAD)
+      lon: (p.lon + nm * Math.sin(track * RAD) / 60 / Math.cos(p.lat * RAD) + 540) % 360 - 180
     };
   }
   function compass(deg) { return ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'][Math.round(deg / 45) % 8]; }
@@ -840,12 +860,12 @@
       return Promise.resolve();
     }
     function attempt(f) {
-      var sent = f.sent = Date.now(), wide = reach(), from = HOME.lat + '/' + HOME.lon;
+      var sent = f.sent = Date.now(), wide = reach(), from = moves;
       return f.get().then(function (j) {
         var list = j.ac || j.aircraft;
         if (!Array.isArray(list)) throw new Error('unexpected reply');
         f.fails = 0;
-        if (from !== HOME.lat + '/' + HOME.lon) return;         // the location was changed meanwhile
+        if (from !== moves) return;         // the location was changed meanwhile
         lastReach = wide;
         lastGood = Date.now();
         used = false;
@@ -905,7 +925,7 @@
       fresh[p.hex] = p;
     });
     // Feeds lose a plane for a moment now and then: let it glide on briefly, so the screen does not jump to another flight.
-    Object.keys(planes).forEach(function (h) { if (!fresh[h] && !(landed[h] > now - 60000) && now - planes[h].t < 20000) fresh[h] = planes[h]; });
+    Object.keys(planes).forEach(function (h) { if (!fresh[h] && !(landed[h] > now - 60000) && now - planes[h].t < (HOLD && h === HOLD.hex ? patience(planes[h]) : 20000)) fresh[h] = planes[h]; });
     planes = fresh;
     Object.keys(planes).forEach(function (h) { if (distance(HOME, planes[h]) < RADIUS + 3) enrich(planes[h]); });
   }
@@ -925,6 +945,7 @@
     var s = Math.max(0, (Date.now() - p.t) / 1000), bend = (p.turn || 0) * Math.min(s, 20), from = p.track0 === undefined ? p.track : p.track0;
     return move(p, from + bend / 2, p.gs * s / 3600);
   }
+  function miles(p) { return p.far < 1000 ? p.far.toFixed(p.far < 100 ? 1 : 0) : Math.round(p.far).toLocaleString('en-GB'); }
   function height(p) { return Math.round(p.alt / 25) * 25; }
 
   var rank = {};
@@ -933,11 +954,13 @@
     around = [];
     Object.keys(planes).forEach(function (h) {
       var p = planes[h];
-      if (now - p.t > COAST) return;
+      if (now - p.t > (HOLD && h === HOLD.hex ? patience(p) : COAST)) return;
       advance(p, now);
       var spot = here(p);
       p.dist = distance(HOME, spot);
       p.brg = bearing(HOME, spot);
+      p.far = AWAY ? distance(CHOSEN, spot) : p.dist;      // what is written on screen is always from the chosen place
+      p.way = AWAY ? bearing(CHOSEN, spot) : p.brg;
       (p.dist <= RADIUS + (h === current ? 1 : 0) ? out : around).push(p);      // the one on show may cross the edge a little without flickering
     });
     function near(a, b) { return a.dist - b.dist; }
@@ -954,7 +977,7 @@
   }
 
   // ------------------------------------------------------------------ enrichment
-  // cache.air[hex]   = {t, v:{type, reg, owner}}         kept 60 days
+  // cache.air[hex]   = {t, v:{type, reg, owner, op}}         kept 60 days
   // cache.call[call] = {t, legs:[[from, to], ...], both}  kept 14 days, routes change by season
   // cache.port[icao] = {t, v:{code, name, lat, lon}}      kept 60 days
   var KEY = 'overhead.cache.v1';
@@ -991,7 +1014,9 @@
 
   function enrich(p) {
     if (DEMO) return;
-    if (!/^~/.test(p.hex) && !cached('air', p.hex, 60)) once('a' + p.hex, function () { return lookupAircraft(p.hex); });
+    var a = cached('air', p.hex, 60);
+    if (a && a.v && a.v.op === undefined && !/^[A-Z]{3}\d/.test(p.call)) a = null;      // remembered before the airline code was kept
+    if (!/^~/.test(p.hex) && !a) once('a' + p.hex, function () { return lookupAircraft(p.hex); });
     if (/^[A-Z]{3}\d/.test(p.call)) {
       var e = cached('call', p.call, 14);
       // Ask hexdb first; ask adsbdb too if hexdb has no route that fits where the plane is.
@@ -1002,12 +1027,12 @@
   function lookupAircraft(hex) {
     return getCors('https://hexdb.io/api/v1/aircraft/' + hex.toUpperCase()).then(function (j) {
       if (!j || !j.Registration) return null;
-      return { type: [j.Manufacturer, j.Type].filter(Boolean).join(' '), code: j.ICAOTypeCode || '', reg: j.Registration, owner: j.RegisteredOwners || '' };
+      return { type: [j.Manufacturer, j.Type].filter(Boolean).join(' '), code: j.ICAOTypeCode || '', reg: j.Registration, owner: j.RegisteredOwners || '', op: j.OperatorFlagCode || '' };
     }).catch(function () { return null; }).then(function (v) {
       if (v) return v;
       return getJSON('https://api.adsbdb.com/v0/aircraft/' + hex).then(function (j) {
         var a = j.response.aircraft;
-        return { type: [a.manufacturer, a.type].filter(Boolean).join(' '), code: a.icao_type || '', reg: a.registration, owner: a.registered_owner || '' };
+        return { type: [a.manufacturer, a.type].filter(Boolean).join(' '), code: a.icao_type || '', reg: a.registration, owner: a.registered_owner || '', op: a.registered_owner_operator_flag_code || '' };
       }).catch(orNull);
     }).then(function (v) { cache.air[hex] = { t: Date.now(), v: v }; });
   }
@@ -1166,7 +1191,13 @@
     NJE: { t: '#f7f7f4', n: '#7b2436' }, AWC: { t: '#22345c', n: '#22345c' }, AUR: { t: '#f2c12e', n: '#31507e' }, ITY: { b: '#1d57a5', t: '#1d57a5', n: '#ffffff', u: '#1d57a5' }, IGO: { t: '#21359a', n: '#21359a', u: '#21359a' }
   };
   var SAME = { RUK: 'RYR', EJU: 'EZY', EZS: 'EZY', CFE: 'BAW', EFW: 'BAW', CLH: 'DLH', DLA: 'DLH', GEC: 'DLH', EAI: 'EIN', WUK: 'WZZ', WMT: 'WZZ', NAX: 'NOZ', NSZ: 'NOZ', DHK: 'BCS', UBT: 'NBT', TVF: 'TRA', IBS: 'IBE',
-    KLC: 'KLM', SHT: 'BAW', LHX: 'DLH', SWU: 'SWR', HOP: 'AFR', ANE: 'IBE', TUI: 'TOM', BLX: 'TOM', JAF: 'TOM', TFL: 'TOM', DHX: 'BCS', BOX: 'BCS', WAZ: 'WZZ', EDV: 'DAL', ENY: 'AAL', JIA: 'AAL', PDT: 'AAL', GJS: 'UAL', JZA: 'ACA' };
+    KLC: 'KLM', SHT: 'BAW', LHX: 'DLH', SWU: 'SWR', HOP: 'AFR', ANE: 'IBE', TUI: 'TOM', BLX: 'TOM', JAF: 'TOM', TFL: 'TOM', DHX: 'BCS', BOX: 'BCS', WAZ: 'WZZ', EDV: 'DAL', ENY: 'AAL', JIA: 'AAL', PDT: 'AAL', GJS: 'UAL', JZA: 'ACA', ROU: 'ACA', EAG: 'EIN' };
+  // Republic Airways flies for three airlines: the end of its registration tells which one's colours it wears.
+  function codeOf(p) {
+    var k = /^[A-Z]{3}\d/.test(p.call || '') ? p.call.slice(0, 3) : '', op = ((cache.air[p.hex] || {}).v || {}).op, r = String(p.reg || '');
+    if (!k) return PHOTOS[op] ? op : '';      // no flight number sent: the airline that owns the plane
+    return k !== 'RPA' ? k : /HQ$|^N4\d\dYX$/.test(r) ? 'AAL' : /JQ$/.test(r) ? 'DAL' : 'UAL';
+  }
   function livery(call) {
     var k = String(call || '').slice(0, 3);
     return (/^[A-Z]{3}\d/.test(call || '') && LIVERY[SAME[k] || k]) || { t: '#66727d', n: '#66727d' };
@@ -1307,40 +1338,43 @@
   }
 
   // ------------------------------------------------------------------ photographs
-  // photos/<airline>-<model>-<direction>.webp: real aircraft, cut out of freely licensed photographs. Every
-  // photographer is named in photos/credits.html. Each entry lists models; w = nose left, e = nose right.
+  // photos/<airline>-<ICAO type>-<direction>.webp: real aircraft, cut out of freely licensed photographs. Every
+  // photographer is named in photos/credits.html. Each entry lists types; w = nose left, e = nose right.
   // An airline's name would read backwards in a mirrored picture, so none is ever mirrored.
-  var PHOTOS = { AAL: 'a321:we b738:we b789:w crj900:we e145:e e170:w', AAR: 'a359:we', AAY: 'a320:we b738:w', ABY: 'a320:we', ACA: 'a321:w b773:w b789:we crj900:we cs300:w e170:we q400:e', AEA: 'b738:we b789:we', AEE: 'a320:we', AFR: 'a320:we a321:we a332:e a359:we b773:we b789:w cs300:we', AHY: 'a320:e', AIC: 'b773:we b788:w', ALK: 'a333:we', AMX: 'b789:w', ANA: 'b789:we', ANE: 'crj900:we', ANZ: 'b789:e', ARG: 'a332:e', ASA: 'b739:we', ASL: 'a319:we atr42:w', AUA: 'a320:we e190:we', AUR: 'atr42:we', AXB: 'b738:w', AZG: 'b772:we', AZU: 'a333:we', BAW: 'a320:we a321:we a359:we a380:we b773:we b789:w e190:we', BBC: 'b789:e', BCS: 'a306:we a332:w b752:w b763:we b772:we', BCY: 'bae146:we', BEL: 'a320:we', BLX: 'b738:we', BOX: 'b772:e', BTI: 'cs300:we', CAL: 'a359:we', CCA: 'b738:we b773:we', CEB: 'a320:we', CES: 'a320:w', CFG: 'a321:we a332:w', CHH: 'b738:w b789:we', CKS: 'b772:w', CLX: 'b748:we', CMP: 'b738:e', CPA: 'a359:w b748:e b773:we', CSC: 'a359:we', CSN: 'a320:e a359:we', CTN: 'a319:w cs300:w q400:w', DAH: 'b738:we', DAL: 'a321:w a333:we a359:we b712:we b739:we b752:we b763:we cs100:we', DLA: 'e190:we', DLH: 'a319:we a333:we a343:e a359:we a380:e b744:w b748:we crj900:we', EAI: 'atr42:we', EDW: 'a320:we', EIN: 'a21n:w a320:we a321:we a333:we', ELY: 'b739:we b789:we', ENT: 'b738:we', ETD: 'a320:e a380:w b789:e', ETH: 'a359:we b788:e', EVA: 'b773:w', EWG: 'a320:we', EXS: 'a321:we b738:we b752:we', EZY: 'a21n:e a319:we a320:we a321:we', FBU: 'a359:w', FDB: 'b738:e', FDX: 'b752:w b763:w b772:we md11:we', FFT: 'a320:e', FHY: 'a320:we', FIN: 'a320:e a321:w a359:we atr42:e e190:e', FPO: 'b738:w', GEC: 'b772:we', GFA: 'a320:w b789:we', GIA: 'a333:we', GTI: 'b748:w', HAL: 'a332:w', HOP: 'e190:we', HVN: 'a359:we b789:e', IAW: 'b738:w', IBB: 'atr42:w', IBE: 'a319:e a320:we a321:we a333:w a359:we atr42:we', IGO: 'a320:e', ITY: 'a320:e a333:we', JAF: 'b738:we', JAL: 'b789:we', JBU: 'a321:w cs300:we', JST: 'a320:we', JZR: 'a320:w', KAC: 'a320:we b773:we', KAL: 'b748:we b773:we', KLM: 'a321:we b738:e b773:w b789:we e170:we e190:we e295:we', KNE: 'a320:we', KQA: 'b788:e', KZR: 'a321:e', LAN: 'b789:we', LBT: 'a320:we', LGL: 'b738:e q400:e', LOG: 'atr42:e e145:e', LOT: 'b738:we b788:w e190:w', LZB: 'cs300:we', MAC: 'a320:we', MAS: 'a333:e b738:we', MEA: 'a320:we', MSC: 'a320:we', MSR: 'b738:we b789:w', MXD: 'b738:e', MXY: 'cs300:w', NBT: 'b789:we', NCR: 'b744:e', NKS: 'a320:we', NOS: 'b738:we', NOZ: 'b38m:we b738:we', NPT: 'b738:w', OAL: 'atr42:we q400:we', OCN: 'a320:we a333:e', OMA: 'b738:w b789:we', OMS: 'a320:w', PAL: 'a321:w', PGT: 'a320:we a321:we b738:we', PIA: 'a320:e', POE: 'e190:we', QFA: 'a380:e b738:we b789:we', QTR: 'a320:we a332:we a359:we a380:we b773:we b788:e', RAM: 'b738:we b788:we', RJA: 'b788:we', ROU: 'a320:e', RRR: 'a332:w a400:we', RWD: 'a333:we', RYR: 'b38m:we b738:we', SAA: 'a343:e', SAS: 'a320:we a359:we crj900:we', SEH: 'a320:we', SIA: 'a359:we a380:w b773:e', SKW: 'crj700:we e170:w', SRR: 'b763:w', SVA: 'a320:w a333:w b773:w b789:we', SWA: 'b738:w', SWN: 'b738:w', SWR: 'a320:we a321:e a333:we a343:w b773:e cs300:we', SXS: 'b738:e', TAP: 'a320:we a333:we e190:we', TAR: 'a320:e', TAY: 'b737:e', TGW: 'a320:e b789:we', THA: 'a359:we b773:e', THY: 'a321:e a333:we a359:w b738:w b773:we b789:we', TKJ: 'b738:w', TOM: 'b738:we b788:e', TRA: 'a321:w b738:we', TSC: 'a321:we', TVS: 'b738:we', UAE: 'a380:w b773:we', UAL: 'a319:w a320:we a321:we b738:w b789:w crj700:w e170:we', UPS: 'a306:e b748:we b752:e b763:we', UZB: 'b788:e', VIR: 'a359:we b789:we', VIV: 'a320:we', VJC: 'a321:we', VKG: 'a321:e', VLG: 'a320:we a321:we', VOE: 'a319:w', VOI: 'a320:we', VOZ: 'b738:w', WIF: 'dh8a:w e190:e q400:we', WZZ: 'a21n:we a321:we', type: 'a109:e a139:e a169:w a319:e a320:e a332:e atr42:e b407:w b737:we b738:we b744:we b763:e be20:w c152:we c17:e c172:we c25a:w c56x:w c68a:we citation:w cl35:we cl60:w crj700:w d328:w da42:we e55p:we ec35:w ec45:w eufi:e f2th:w glex:we glf5:we glf6:we hawk:e heli:w lj45:we pa28:e pc12:we r44:e s92:we sf34:we sr22:w' };
-  // aircraft that look nearly the same from the side: the right livery on the next size up or down
-  var ALIKE = {
-    a318: 'a319 a320', a319: 'a320 a318 a321', a320: 'a319 a321', a321: 'a320 a319', a332: 'a333', a333: 'a332', a343: 'a346', a346: 'a343', b736: 'b737 b738', b737: 'b738 b739', b738: 'b739 b737', b739: 'b738 b737',
-    b744: 'b748', b748: 'b744', b752: 'b753', b753: 'b752', b762: 'b763', b763: 'b762 b764', b764: 'b763', b772: 'b773', b773: 'b772', b788: 'b789', b789: 'b788', cs100: 'cs300', cs300: 'cs100', e170: 'e190', e190: 'e170', crj700: 'crj900', crj900: 'crj700'
-  };
-  // then any aircraft of the airline of about the same size: its own livery matters more than the exact type
-  var SIZES = ['a320 b738 a321 b739 a319 b737 cs300 cs100 a318 b736 b752 b753', 'b789 a333 b773 a359 b772 a332 b788 b763 b764 b762 a343 a346 b744 b748 a380', 'e190 e170 crj900 crj700 e145 bae146', 'atr42 q400 d328 sf34'];
+  var PHOTOS = { AAL: 'a21n:we a319:we a320:we a321:we b38m:we b738:we b772:e b77w:we b788:we b789:we crj7:w crj9:we e145:we e170:we e75l:we', AAR: 'a359:we', AAY: 'a319:we a320:we b38m:we', ABD: 'b744:w', ABR: 'b738:w', ABY: 'a20n:e a21n:we a320:we', ACA: 'a320:we a321:we b38m:we b77w:we b789:we bcs3:we crj9:we dh8d:e e75l:we', AEA: 'b38m:we b738:we b789:we', AEE: 'a20n:we a21n:w a320:we at76:w', AFL: 'b738:e', AFR: 'a318:we a320:we a321:we a332:e a359:we b772:we b77w:we b789:w bcs3:we', AHY: 'a320:e b763:we', AIC: 'a359:we b77w:we b788:we b789:w', ALK: 'a333:we', AMX: 'b789:w', ANA: 'b77w:we b789:we', ANE: 'at76:we crj9:we crjx:we', ANZ: 'b789:e', AOM: 'h25b:e', ARG: 'a332:we', ASA: 'b39m:e b738:we b739:we', ASL: 'a319:we a320:we at76:we bcs3:w e190:we', ATN: 'b763:w', AUA: 'a20n:we a320:we a321:we b772:we e195:we', AUR: 'at76:we', AVA: 'a20n:we', AWQ: 'a320:we', AXB: 'b38m:w b738:we', AXM: 'a20n:we a21n:e a320:we', AZG: 'b744:we b77l:we', AZU: 'a339:we', BAW: 'a20n:we a21n:we a319:we a320:we a321:we a35k:we a388:we b772:we b77w:we b788:we b789:we b78x:we e190:we', BBC: 'b788:e', BBQ: 'b734:e', BCS: 'a306:we a30b:e a332:w a333:w b734:we b738:e b752:we b762:w b763:we b77l:we', BCY: 'rj85:we', BEL: 'a20n:we a319:we a320:we', BLX: 'b38m:we b738:we', BNI: 'c25a:we c525:w', BOH: 'c56x:w', BOX: 'b77l:e', BTI: 'bcs3:we', CAL: 'a359:we b744:we b77l:e', CAO: 'a332:we', CCA: 'b738:we b748:we b77w:we b789:we', CCM: 'a20n:we at76:e', CEB: 'a320:we', CES: 'a320:w a332:we a359:we b77w:we', CFG: 'a20n:we a21n:we a320:we a321:we a339:we', CHH: 'b738:w b789:we', CKK: 'b77l:we', CKS: 'b77l:we', CLX: 'b744:we b748:we', CMB: 'b763:we', CMP: 'b738:we', CND: 'b39m:w', CPA: 'a333:e a359:we a35k:we b748:e b77w:we', CRL: 'a339:we', CSC: 'a332:we a359:we', CSG: 'b77l:w', CSN: 'a320:e a359:we b77w:e b789:we', CSS: 'b744:we', CSZ: 'a359:e', CTN: 'a319:w bcs3:we dh8d:w', CTV: 'a320:we', CXI: 'b738:we', DAH: 'a320:w b738:we', DAL: 'a21n:we a319:we a320:we a321:we a332:we a333:we a339:we a359:we b712:we b738:we b739:we b752:we b753:we b763:we b764:we bcs1:we bcs3:we crj7:we crj9:we e75l:we', DHK: 'b763:we b77l:we', DJT: 'a21n:e', DLA: 'e195:we', DLH: 'a20n:we a21n:we a319:we a320:we a321:we a333:we a343:e a359:we a388:we b744:w b748:we crj9:we', DMI: 'b38m:w', DNU: 'at43:w', DWW: 'e55p:we', EAI: 'at76:we', EDW: 'a20n:e a320:we a343:we', EIN: 'a20n:we a21n:we a320:we a321:we a332:w a333:we at76:we', ELI: 'e55p:e', ELY: 'b738:we b739:we b789:we', EMC: 'lj45:w', ENT: 'b38m:we b738:we', ETD: 'a21n:we a320:we a321:we a332:we a35k:we a388:we b77l:we b77w:we b789:we b78x:we', ETH: 'a359:we a35k:we b738:we b77w:we b788:we b789:we', EVA: 'b77w:we', EWG: 'a20n:we a21n:we a319:we a320:we a321:we', EXS: 'a21n:we b733:we b738:we b752:we', EZY: 'a20n:we a21n:we a319:we a320:we', FBU: 'a333:we a359:we a35k:w', FDB: 'b38m:we b738:we', FDX: 'a306:w b752:we b763:we b77l:we md11:we', FDY: 'c208:we', FFM: 'at75:we', FFT: 'a20n:we a21n:w a321:we', FHY: 'a320:we', FIN: 'a319:we a320:we a321:we a333:we a359:we at75:we b738:we e190:we', FLE: 'b38m:w', FPO: 'b738:we', GAC: 'c510:we', GEC: 'b77l:we', GES: 'c56x:w', GFA: 'a20n:we a21n:we a320:we b789:we', GIA: 'a333:we b738:we', GTI: 'b744:w b748:we b77l:we', GTR: 'a333:we', HAL: 'a332:w', HLE: 'b429:we ec45:e', HOP: 'e170:e e190:we', HST: 'a320:e', HVN: 'a359:we b789:we', IAW: 'b738:we', IBB: 'at75:w e295:we', IBE: 'a20n:we a21n:we a319:we a320:we a321:we a333:we a359:we at75:e at76:w', ICE: 'b38m:we', IGO: 'a20n:we a21n:we', ISR: 'b738:we', ITY: 'a20n:we a319:we a320:we a339:we a359:we bcs1:we bcs3:w', JAF: 'b38m:we b738:we e295:w', JAG: 'b737:w', JAL: 'a35k:we b789:we', JBU: 'a21n:we a320:we a321:we bcs3:we', JSF: 'c650:e', JST: 'a320:we', JTD: 'b738:we', JZR: 'a20n:we a320:w', KAC: 'a20n:we a338:we b77w:we', KAL: 'b748:we b772:we b77w:we', KLM: 'a21n:we a319:we a333:we b737:we b738:we b739:we b772:we b77w:we b789:we e190:we e295:we e75l:we', KMM: 'a20n:we', KNE: 'a20n:we', KQA: 'b738:we b788:we', KZR: 'a321:e', LAN: 'b789:we', LBT: 'a20n:we a320:we', LGL: 'b38m:w b737:we b738:we dh8d:we', LHC: 'as55:w', LMU: 'a320:e', LOG: 'at76:we e145:we', LOT: 'b38m:we b738:we b788:we b789:we e190:we e195:we e295:we e75l:we e75s:e', LVL: 'a332:e', LZB: 'bcs3:we', MAC: 'a320:we', MAS: 'a332:we a333:e a339:we b38m:we b738:we', MBU: 'a20n:we', MEA: 'a21n:we a320:w', MFX: 'b763:e', MNB: 'a332:we', MSC: 'a20n:we a320:we', MSR: 'a20n:we b738:we b789:w', MUK: 'b762:e', MXD: 'b38m:we b738:we', MXY: 'bcs3:we', NBT: 'b789:we', NCR: 'b744:e', NJE: 'e55p:we gl5t:we glex:e', NKS: 'a320:we', NOS: 'b38m:we b738:we', NOZ: 'b38m:we b738:we', NPT: 'b733:w b738:we', OAE: 'b763:w', OAL: 'at46:e at76:w dh8d:we', OCN: 'a320:we a333:we', OMA: 'b38m:we b738:w b739:w b789:we', OMS: 'a20n:w', PAL: 'a21n:w', PAV: 'c25a:e', PGT: 'a20n:we a21n:we b738:we', PIA: 'a320:e b772:we b77w:we', POE: 'e295:we', QFA: 'a388:e b738:we b789:we', QTR: 'a320:we a333:we a359:we a35k:we a388:we b77l:we b77w:we b788:we b789:we', RAM: 'b38m:we b738:we b788:w b789:we e190:we', RBA: 'a20n:w', RCH: 'c17:we', REU: 'b77w:we', RJA: 'a20n:e b788:we e295:w', RMX: 'b738:w', ROJ: 'b737:we', ROU: 'a321:e b38m:we', RRR: 'a332:w a400:we c17:e', RWD: 'a332:we', RYR: 'a320:we b38m:we b738:we', RZO: 'a320:we', SAA: 'a346:e', SAM: 'b752:we', SAR: 'sf34:we', SAS: 'a20n:we a21n:we a333:we a359:we crj9:we', SCX: 'b738:we', SDM: 'su95:e', SEH: 'a20n:we', SIA: 'a359:we a388:we b38m:we b744:we b77l:we b77w:we b78x:w', SKW: 'crj2:w crj7:we crj9:we e75l:we', SRD: 'a139:w', SRR: 'b762:w b763:w', STW: 'b38m:w', SVA: 'a320:w a333:w b77w:we b789:we', SVR: 'a321:w', SWA: 'b38m:we b737:we b738:we', SWN: 'b734:w', SWR: 'a20n:we a21n:we a320:we a321:e a333:we a343:we b77w:we bcs1:we bcs3:we e195:we e290:we e295:we', SWT: 'at73:e', SWU: 'dh8d:we', SXS: 'b38m:we b738:we', TAP: 'a20n:we a21n:we a319:we a320:we a339:we e190:we e195:we', TAR: 'a320:we', TAY: 'b734:e', TGW: 'a20n:we a21n:we b789:we e290:we', THA: 'a359:we b77w:we b789:we', THY: 'a21n:we a320:we a321:we a332:we a333:we a359:we b38m:we b39m:we b738:we b739:we b77w:we b789:we', TKJ: 'a21n:we b38m:we b738:we', TOM: 'b38m:we b738:we b788:we b789:we', TRA: 'a20n:we a21n:we b738:we', TSC: 'a21n:we a332:we', TVS: 'b38m:w b738:we b739:we', UAE: 'a359:e a388:we b77l:we b77w:we', UAL: 'a21n:we a319:we a320:we b38m:we b39m:we b737:we b738:we b739:we b752:we b763:we b764:we b772:we b789:we b78x:we crj7:w e170:we e75l:we', UEE: 'c25b:w', UKP: 'ec35:we p68:we', ULR: 'a139:e', UPS: 'a306:e b748:we b752:we b763:we', UZB: 'b788:e', VDA: 'a124:e', VIR: 'a333:we a339:we a35k:we b789:we', VIV: 'a320:we', VJC: 'a321:we', VJT: 'cl35:we', VKG: 'a21n:we a321:we', VLG: 'a20n:we a21n:w a319:e a320:we a321:we', VOE: 'a319:we a320:we', VOI: 'a20n:e a320:w', VOZ: 'b738:w', VXP: 'b738:w', WIF: 'dh8c:w dh8d:we e290:e', WJA: 'b38m:we', WZZ: 'a21n:we a320:we a321:we', XGO: 'p180:w', type: 'a109:e a139:we a169:we a319:e a320:e a332:e at45:e b06:we b407:we b429:we b735:e b737:w b744:we b763:e be20:we be36:w c130:w c150:we c152:we c17:e c172:we c182:we c208:we c25a:w c510:we c550:we c56x:we c680:we c68a:we c750:we citation:w cl30:we cl35:we cl60:we crj2:w d328:w da40:w da42:we dhc6:we e35l:we e50p:we e550:we e55p:we ec35:we ec45:we eufi:e f2th:we f900:we fa20:we fa7x:we fa8x:e g280:we ga5c:we ga6c:e gl5t:we gl7t:e glex:we glf4:we glf5:we glf6:we hawk:e heli:w k35r:we lj45:we p28a:we pa28:e pa34:we pa38:we pc12:we r44:we r66:we s22t:we s76:we s92:we sf34:we sf50:we sr20:e sr22:we' };
+  // Types that look the same from the side but for the engines or the wing tips.
+  var TWINS = ['a319 a19n a318', 'a320 a20n', 'a321 a21n', 'b737 b37m', 'b738 b38m', 'b739 b39m b3xm', 'b733 b735 b736 b734', 'a332 a338', 'a333 a339', 'a359 a35k', 'a343 a342', 'a346 a345', 'b772 b77l', 'b773 b77w', 'b789 b78x', 'b744 b741 b742', 'b762 b763',
+    'e170 e75l e75s', 'e190 e290', 'e195 e295', 'crj9 crjx', 'crj1 crj2', 'e135 e145 e45x', 'at43 at45 at46', 'at72 at75 at76', 'dh8a dh8b dh8c', 'b461 b462 b463 rj85 rj1h',
+    'p28a pa28 p28b p28r p28t p28s', 'c150 c152', 'c172 c72r c77r c182 c82r c82t', 'sr20 sr22 s22t', 'be33 be35 be36', 'be20 b350 be30', 'cl30 cl35', 'glex gl5t', 'ga5c ga6c', 'fa7x fa8x', 'c550 c551 c560', 'c25a c25b c25c', 'e35l e135 e145', 'as50 as55'];
+  // Then the same family in another length, and last any aircraft of the airline of about the same size: its own livery still helps.
+  var KIN = ['a318 a319 a19n a320 a20n a321 a21n', 'b733 b734 b735 b736 b737 b37m b738 b38m b739 b39m', 'a332 a338 a333 a339', 'a343 a342 a345 a346', 'b772 b77l b773 b77w', 'b788 b789 b78x', 'b744 b748', 'b752 b753', 'b762 b763 b764', 'bcs1 bcs3', 'e170 e75l e190 e290 e195 e295',
+    'crj2 crj7 crj9 crjx', 'at43 at45 at46 at72 at75 at76', 'dh8a dh8c dh8d'];
+  var SIZES = ['a320 a20n b738 b38m a321 a21n b739 b39m a319 a19n b737 b37m bcs3 bcs1 a318 b734 b733 b735 b736 b752 b753', 'b789 b78x a333 a339 b77w b773 a359 a35k b772 b77l a332 a338 b788 b763 b764 b762 a343 a346 b744 b748 a388', 'e190 e195 e290 e295 e170 e75l crj9 crjx crj7 crj2 e145 rj85', 'at76 at75 at72 at46 at45 dh8d dh8c d328 sf34'];
+  var PLAIN = { a318: 'a319', a319: 'a319', a320: 'a320', a321: 'a321', a332: 'a332', a333: 'a333', a343: 'a343', a346: 'a346', a359: 'a359', a380: 'a388', b736: 'b737', b737: 'b737', b738: 'b738', b739: 'b739', b744: 'b744', b748: 'b748', b752: 'b752', b753: 'b753', b762: 'b762', b763: 'b763', b764: 'b764',
+    b772: 'b772', b773: 'b77w', b788: 'b788', b789: 'b789', cs100: 'bcs1', cs300: 'bcs3', e170: 'e75l', e190: 'e190', crj700: 'crj7', crj900: 'crj9', atr42: 'at76', q400: 'dh8d' };      // what a plane of unknown type is taken for
   function photoOf(p, name, way, type) {
-    var code = /^[A-Z]{3}\d/.test(p.call) ? p.call.slice(0, 3) : '', owners = code ? [code, SAME[code]] : [], names = [name].concat((ALIKE[name] || '').split(' '));
-    SIZES.forEach(function (s) { if ((' ' + s + ' ').indexOf(' ' + name + ' ') >= 0) names = names.concat(s.split(' ')); });
-    owners.push('type');                                        // private aircraft, and unpainted airliners for airlines without a photograph
-    for (var i = 0; i < owners.length; i++) {
-      var own = PHOTOS[owners[i]];
-      if (!own) continue;
-      var exact = String(type || '').toLowerCase().replace(/[^a-z0-9]/g, ''), any = '';
-      for (var j = -1; j < names.length; j++) {        // the very type, the model, then its near twins
-        var n = j < 0 ? exact : names[j], m = n && (' ' + own + ' ').match(new RegExp(' ' + n + ':([we]+) '));
-        if (m && m[1].indexOf(way) >= 0) return owners[i] + '-' + n + '-' + way;
-        if (m && !any) any = owners[i] + '-' + n + '-' + m[1][0];                    // facing the other way is better than nothing
+    var code = codeOf(p), owners = (code ? [code, SAME[code]] : []).concat('type');      // "type": private aircraft, and unpainted airliners for airlines without a photograph
+    var exact = String(type || '').toLowerCase().replace(/[^a-z0-9]/g, '') || PLAIN[name] || name, other = way === 'e' ? 'w' : 'e';
+    function group(all) { return all.filter(function (g) { return (' ' + g + ' ').indexOf(' ' + exact + ' ') >= 0; }).join(' ').split(' '); }
+    // The very type, then its twin, both facing the right way; then the same two facing the other way; only then something else.
+    var twins = group(TWINS), kin = group(KIN), size = group(SIZES), tries = [[[exact], way], [twins, way], [[exact], other], [twins, other], [kin, way], [kin, other], [size, way], [size, other], [[name], way], [[name], other]];
+    // First round: the right type facing the right way, from the airline or the one whose colours it shares. Second round: the rest.
+    for (var round = 0; round < 2; round++) for (var i = 0; i < owners.length; i++) {
+      var own = ' ' + (PHOTOS[owners[i]] || '') + ' ';
+      if (own.length < 4 || (!round && owners[i] === 'type')) continue;
+      for (var j = 0; j < (round ? tries.length : 2); j++) for (var k = 0; k < tries[j][0].length; k++) {
+        var n = tries[j][0][k], m = n && own.match(new RegExp(' ' + n + ':([we]+) '));
+        if (m && m[1].indexOf(tries[j][1]) >= 0) return owners[i] + '-' + n + '-' + tries[j][1];
       }
-      if (any) return any;
     }
     return '';
   }
   var missing = {};                    // photographs that would not load, and when
   function loadPhoto(pic, file, done, otherwise) {
-    var im = pic.img = new Image(), url = 'photos/' + file + '.webp', tries = 0;
+    var im = pic.img = new Image(), url = 'photos/' + file + '.webp?2', tries = 0;
     im.onload = function () { pic.url = im.src; done(); };
     im.onerror = function () {         // weak Wi-Fi: ask again before settling for a drawing
-      if (++tries > 3) { missing[file] = Date.now(); otherwise(); } else setTimeout(function () { im.src = url + '?' + tries; }, tries * 1500);
+      if (++tries > 3) { missing[file] = Date.now(); otherwise(); } else setTimeout(function () { im.src = url + '&' + tries; }, tries * 1500);
     };
     im.src = url;
   }
@@ -1450,6 +1484,10 @@ AIC:'a319 a321 a359 b772 b773 b788 b789 b744',ASL:'a319 a332 b737 atr42 e190',AU
 
   // --- light and dark. "auto" leaves every style in its own colours.
   function isLight() { return THEME === 'light' || (THEME === 'auto' && VIEW === 'splitflap' && !document.body.classList.contains('empty')); }
+  function placeName() {              // under the radar: where it is centred, and how far its rings are
+    text('place', (AWAY ? 'Around ' : '') + centreName() + ', ' + RADIUS + ' NM');
+    [1, 2].forEach(function (i) { var v = RADIUS * i / 3; text('ring' + i, String(v < 10 ? Math.round(v * 10) / 10 : Math.round(v))); });
+  }
   function looksLight() { return isLight() || (THEME === 'auto' && !document.body.classList.contains('empty') && !/gallery|led|board|radar|cockpit|departures|blueprint/.test(VIEW) && skyName() !== 'night'); }
   function paperSky() { return THEME === 'light' ? 'day' : THEME === 'dark' ? 'night' : skyName(); }
   function setTheme(v) {
@@ -1466,7 +1504,7 @@ AIC:'a319 a321 a359 b772 b773 b788 b789 b744',ASL:'a319 a332 b737 atr42 e190',AU
   function setRange(v) {
     RADIUS = Math.max(1, Math.min(100, Math.round(v)));
     redraw();
-    text('place', PLACE + ', ' + RADIUS + ' NM');
+    placeName();
     markControls();
     render();
     clearTimeout(rangeTimer);
@@ -1557,6 +1595,10 @@ AIC:'a319 a321 a359 b772 b773 b788 b789 b744',ASL:'a319 a332 b737 atr42 e190',AU
     text('dRange', RADIUS + ' NM');
     text('dPlaceName', PLACE);
     text('hName', PLACE);
+    text('dHoldName', HOLD ? 'Stop following' : STILL[VIEW] || !planes[current] ? 'Follow a plane' : 'Follow this plane');
+    text('hPlane', HOLD ? HOLD.name : 'All planes');
+    text('hPick', HOLD ? 'Change' : 'Choose one');
+    document.body.classList.toggle('held', !!HOLD);
     text('rValue', RADIUS + ' NM');
     text('rCount', inRange());
     if (+$('rSlide').value !== RADIUS) $('rSlide').value = RADIUS;
@@ -1598,39 +1640,199 @@ AIC:'a319 a321 a359 b772 b773 b788 b789 b744',ASL:'a319 a332 b737 atr42 e190',AU
     if (best) { best.focus(); if (best.scrollIntoView && best.className.indexOf('card') === 0) best.scrollIntoView({ block: 'nearest' }); }
   }
 
-  // --- choosing a location
-  var fromDock = false, asking = 0;
+  // --- staying on one plane. It is shown until it lands, also when it leaves the scan range.
+  var HOLD = null, KEPT = 300000, asks = {}, chasing = false;      // KEPT: how long to carry it on without a signal
+  function wasHeld() {                 // after a reload the same plane is picked up again, if it can be found within a minute
+    var h = store.get('overhead.follow');
+    if (h && h.hex && !DEMO && Date.now() - h.seen < 1200000) HOLD = { hex: h.hex, name: String(h.name || ''), typed: !!h.typed, seen: Date.now() - KEPT + 60000, noted: 0 };
+  }
+  function held() { return (HOLD && planes[HOLD.hex]) || null; }
+  // A cruising plane far from home may cross an ocean or a desert where nobody receives it, so that one is carried on for hours.
+  function patience(p) { return AWAY && p && p.alt > 25000 ? 14400000 : KEPT; }
+  // A flight looked up by its number can be anywhere: outside the circle around the chosen place, the circle goes with it.
+  // The same screen, just somewhere else in the world. A plane picked from the sky here leaves the circle where it is.
+  function aim() {
+    var p = held(), at = p && here(p), go = !!p && HOLD.typed && distance(CHOSEN, at) > RADIUS * (AWAY ? .9 : 1) + (AWAY ? 0 : 1);
+    HOME.lat = go ? at.lat : CHOSEN.lat;
+    HOME.lon = go ? at.lon : CHOSEN.lon;
+    if (go === AWAY) return;
+    AWAY = go;
+    moves++;
+    lastReach = 0;
+    pollSoon();
+    redraw();
+    placeName();
+  }
+  function centreName() { return AWAY ? HOLD.name : PLACE; }
+  function abroad() { var p = held(); return !!p && p.dist > RADIUS + 1; }
+  function skyTitle() { return AWAY || abroad() ? 'Following ' + HOLD.name : 'The sky over ' + PLACE; }
+  function follow(p, typed) {
+    planes[p.hex] = p;
+    HOLD = { hex: p.hex, name: describe(p).name, typed: !!typed, seen: Date.now(), noted: 0 };
+    asks = {};
+    enrich(p);
+    setBar(false);
+    redraw();
+    keepHold();
+    render();
+    toast('Following ' + HOLD.name + ' until it lands');
+  }
+  function unfollow(why) {
+    if (!HOLD) return;
+    var name = HOLD.name;
+    HOLD = null;
+    store.set('overhead.follow', null);
+    redraw();
+    render();
+    toast((name || 'The plane') + (why || ' is no longer followed') + '. Back to all planes');
+  }
+  function keepHold() {
+    HOLD.noted = Date.now();
+    if (!DEMO) store.set('overhead.follow', { hex: HOLD.hex, name: HOLD.name, typed: HOLD.typed, seen: HOLD.seen });
+  }
+  function toggleFollow() {
+    if (HOLD) return unfollow();
+    var p = !STILL[VIEW] && planes[current];
+    if (p) follow(p); else openFinder(true, document.body.classList.contains('keys'), true);
+  }
+  function listOf(j) { return j.ac || j.aircraft || (j.results || []).map(function (r) { return r.aircraft; }); }
+  var FI = /^https:\/\/opendata\.adsb\.fi\/api\//.test(Q.get('feed') || '') ? 'https://opendata.adsb.fi/api/v2/' : '';     // the browser extension allows this one
+  function takeOne(j, hex, now) {      // true if the answer has the plane in it, in the air or on the ground
+    var a = listOf(j).filter(function (x) { return String(x.hex || '').toLowerCase() === hex; })[0], p = a && readPlane(a, now), was = planes[hex];
+    if (!a) return false;
+    if (p) {
+      if (was) { p.shown = was.shown; if (was.t > p.t + 500) MOVES.forEach(function (k) { p[k] = was[k]; }); }
+      planes[hex] = p;
+    } else if (landed[hex]) delete planes[hex];
+    return true;
+  }
+  // Called every second. While the plane is near, the usual feed has it; further away it is asked for by its address.
+  function pollHold() {
+    if (!HOLD) return;
+    var now = Date.now(), hex = HOLD.hex, p = planes[hex];
+    if (p) {
+      HOLD.seen = Math.max(HOLD.seen, DEMO ? now : p.t);
+      HOLD.name = describe(p).name;
+      if (now - HOLD.noted > 60000) { keepHold(); enrich(p); }
+    } else if (landed[hex] > now - 60000 && now - HOLD.seen > 8000) return unfollow(' has landed');
+    var to = p && now - p.t > KEPT && describe(p).to;
+    if (to && p.gs * (now - p.t) / 3600000 > distance(p, to) + 30) return unfollow(' should have landed by now');
+    if (now - HOLD.seen > patience(p) || (DEMO && !p)) return unfollow(' is out of reach of the feeds');
+    if (DEMO || chasing || document.hidden || (p && now - p.t < 15000 && distance(HOME, p) < lastReach - 2)) return;
+    var at = p && here(p), spot = at && at.lat.toFixed(3) + '/' + at.lon.toFixed(3) + '/25', ways = [];
+    if (FI) ways.push([4000, function () { return getJSON(FI + 'hex/' + hex); }]);
+    else if (at && Q.get('feed')) ways.push([4000, function () { return getJSON(Q.get('feed').replace('{lat}', at.lat.toFixed(3)).replace('{lon}', at.lon.toFixed(3)).replace('{radius}', 25)); }]);
+    if (at && Q.get('key')) ways.push([4000, function () { return getJSON('https://api.airplanes.live/v2/point/' + spot, { 'X-API-Key': Q.get('key') }); }]);
+    if (LIVE) ways.push([Math.max(6000, liveGap()), function () { return getJSON(LIVE + 'hex/' + hex); }]);
+    if (at && LIVE && !AWAY) ways.push([Math.max(8000, liveGap()), function () { return getJSON(LIVE + spot); }]);
+    if (!/^~/.test(hex)) ways.push([Math.max(20000, lolGap()), function () { return getCors('https://api.adsb.lol/v2/hex/' + hex); }]);
+    (function next(i) {
+      if (i >= ways.length) return;
+      var ask = asks[ways.length - i] = asks[ways.length - i] || { sent: 0, off: 0 };      // counted from the end, as the last one is always there
+      if (now < ask.off) return next(i + 1);
+      if (now - ask.sent < ways[i][0]) return;
+      ask.sent = now;
+      chasing = true;
+      ways[i][1]().then(function (j) { if (!takeOne(j, hex, (now + Date.now()) / 2)) throw new Error('not there'); }).then(function () {
+        chasing = false;
+        if (HOLD && HOLD.hex === hex) render();
+      }, function () { ask.off = Date.now() + 60000; chasing = false; });
+    })(0);
+  }
+
+  // The screen to choose it on: planes known here, or any flight by its number or registration.
+  function tile(title, note, on, job) {
+    var b = document.createElement('button'), n = document.createElement('b'), t = document.createElement('span');
+    n.textContent = title;
+    t.textContent = note;
+    b.appendChild(n);
+    b.appendChild(t);
+    if (on) b.className = 'on';
+    b.addEventListener('click', job);
+    $('found').appendChild(b);
+  }
+  function planeTile(p, typed) {
+    var d = describe(p), way = p.far === undefined ? '' : miles(p) + ' NM ' + compass(p.way);
+    tile(d.name + (d.from ? ', ' + d.from.code + ' to ' + d.to.code : ''), [d.operator === d.name ? '' : d.operator, d.model, way].filter(Boolean).join(' · '), HOLD ? HOLD.hex === p.hex : false, function () { closePanel(); follow(p, typed); });
+  }
+  function showPlanes() {
+    var near = overhead().concat(around).filter(function (p) { return Date.now() - p.t < COAST; }), on = near.filter(function (p) { return p.hex === current; });
+    text('fNote', 'Type any flight in the world, wherever it is' + (near.length ? ', or choose one around ' + centreName() : ''));
+    $('found').innerHTML = '';
+    if (!STILL[VIEW] && !HOLD) on.concat(near.filter(function (p) { return p !== on[0]; })).slice(0, 24).forEach(function (p) { planeTile(p); });      // the one on screen first
+    else near.slice(0, 24).forEach(function (p) { planeTile(p); });
+  }
+  function flightCode(s) { return String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/^([A-Z][A-Z0-9]|[A-Z0-9][A-Z])(?=\d{1,4}[A-Z]?$)/, function (c) { return IATA[c] || c; }).replace(/^([A-Z]{3})0+(?=\d)/, '$1'); }
+  function findPlane() {
+    var q = $('fText').value.trim(), mine = ++asking, bare = q.toUpperCase().replace(/[^A-Z0-9]/g, ''), code = flightCode(q);
+    if (bare.length < 2) return showPlanes();
+    function fits(p) { var r = p.reg.replace(/-/g, ''), d = describe(p); return flightCode(p.call) === code || p.call === bare || r === bare || (bare.length > 2 && (p.call.indexOf(bare) >= 0 || p.call.indexOf(code) >= 0 || r.indexOf(bare) === 0 || d.operator.toUpperCase().replace(/[^A-Z0-9]/g, '').indexOf(bare) >= 0)); }
+    function show(some) {
+      $('found').innerHTML = '';
+      text('fNote', some.length ? 'Choose a plane to follow' : 'No flight “' + q + '” is in the air now. Some airlines fly under a different number in the air. If so, search for the plane’s registration, such as G-EUUU.');
+      some.slice(0, 24).forEach(function (p) { planeTile(p, true); });
+      if (some.length && document.activeElement === $('fText') && document.body.classList.contains('keys')) $('found').firstChild.focus();
+    }
+    var known = overhead().concat(around).filter(fits);
+    if (known.length || DEMO || !/\d|-/.test(q)) return show(known);
+    $('found').innerHTML = '';
+    text('fNote', 'Searching');
+    var now = Date.now();
+    // One source after the other, until one has seen it. An empty answer is not the end: they do not all cover the same sky.
+    var flight = /^[A-Z]{3}\d/.test(code) && q.indexOf('-') < 0, reg = q.toUpperCase().replace(/\s/g, ''), ways = [], heard = false;
+    if (FI) ways.push(function () { return getJSON(FI + (flight ? 'callsign/' + code : 'registration/' + reg)); });
+    if (LIVE && /^[A-Z0-9][A-Z0-9-]{1,9}$/.test(reg)) ways.push(function () { return getJSON(LIVE + 'find/' + (flight ? code : reg)); });
+    if (LIVE && flight && /^\d{1,2}$/.test(code.slice(3))) ways.push(function () { return getJSON(LIVE + 'find/' + code.slice(0, 3) + ('0' + code.slice(3)).slice(-2).replace(/^/, '0')); });      // Korean Air, for one, flies KE34 as KAL034
+    ways.push(function () { return getCors('https://api.adsb.lol/v2/' + (flight ? 'callsign/' + code : 'reg/' + encodeURIComponent(reg))); });
+    if (avioLeft() > 0) ways.push(function () { avioSpend(); return getJSON('https://avioadsb.org/v1/callsign/' + (flight ? code : bare)); });
+    if (flight) (ALSO[code.slice(0, 3)] || []).forEach(function (a) {
+      ways.push(function () { return LIVE ? getJSON(LIVE + 'find/' + a + code.slice(3)) : getCors('https://api.adsb.lol/v2/callsign/' + a + code.slice(3)); });
+    });
+    (function next(i) {
+      if (mine !== asking) return;
+      if (i === ways.length) return heard ? show([]) : text('fNote', 'The search did not answer. Try again in a moment.');
+      ways[i]().then(function (j) {
+        heard = true;
+        var a = listOf(j).map(function (x) { return readPlane(x, now); }).filter(Boolean);
+        if (mine !== asking) return;
+        if (!a.length) return next(i + 1);
+        a.forEach(function (p) { p.dist = distance(HOME, p); p.brg = bearing(HOME, p); p.far = distance(CHOSEN, p); p.way = bearing(CHOSEN, p); });
+        show(a);
+      }).catch(function () { next(i + 1); });
+    })(0);
+  }
+
+  // --- choosing a location, or a plane
+  var fromDock = false, asking = 0, forPlane = false;
   function finding() { return document.body.classList.contains('finding'); }
-  function openFinder(dock, keys) {
+  function openFinder(dock, keys, plane) {
     fromDock = dock;
+    forPlane = !!plane;
     if (!panelOpen()) openPanel(false);
     document.body.classList.add('finding');
     if (keys) document.body.classList.add('keys');
     $('panel').scrollTop = 0;
     $('fText').value = '';
-    showRecent();
-    $('fText').focus();
+    text('fTitle', plane ? 'Follow a plane' : 'Change location');
+    $('fText').placeholder = plane ? 'Flight number or registration' : 'Town, UK postcode, or latitude, longitude';
+    $('fText').setAttribute('aria-label', $('fText').placeholder);
+    $('fHere').style.display = plane ? 'none' : '';
+    $('fAll').style.display = plane && HOLD ? '' : 'none';
+    if (plane) showPlanes(); else showRecent();
+    var first = plane && keys && $('found').firstChild;       // with a remote, go straight to the planes
+    (first || $('fText')).focus();
   }
   function closeFinder() {
     asking++;                                             // an answer still on its way is no longer wanted
     if (fromDock) return closePanel();
     document.body.classList.remove('finding');
     $('panel').scrollTop = 0;
-    $('pHome').focus();
+    $(forPlane ? 'pPick' : 'pHome').focus();
   }
   function list(spots, note) {
     text('fNote', note);
     $('found').innerHTML = '';
-    spots.forEach(function (s) {
-      var b = document.createElement('button'), n = document.createElement('b'), t = document.createElement('span');
-      n.textContent = s.name;
-      t.textContent = s.note || s.lat.toFixed(3) + ', ' + s.lon.toFixed(3);
-      b.appendChild(n);
-      b.appendChild(t);
-      if (s.lat === HOME.lat && s.lon === HOME.lon) b.className = 'on';
-      b.addEventListener('click', function () { setHome(s); });
-      $('found').appendChild(b);
-    });
+    spots.forEach(function (s) { tile(s.name, s.note || s.lat.toFixed(3) + ', ' + s.lon.toFixed(3), s.lat === CHOSEN.lat && s.lon === CHOSEN.lon, function () { setHome(s); }); });
   }
   function beenTo() {
     var kept = store.get('overhead.places');
@@ -1658,6 +1860,7 @@ AIC:'a319 a321 a359 b772 b773 b788 b789 b744',ASL:'a319 a332 b737 atr42 e190',AU
     });
   }
   function search() {
+    if (forPlane) return findPlane();
     var q = $('fText').value.trim(), mine = ++asking;
     if (q.length < 2) return showRecent();
     list([], 'Searching');
@@ -1680,8 +1883,10 @@ AIC:'a319 a321 a359 b772 b773 b788 b789 b744',ASL:'a319 a332 b737 atr42 e190',AU
     }, { timeout: 15000, maximumAge: 600000 });
   }
   function setHome(s) {
-    HOME.lat = s.lat;
-    HOME.lon = s.lon;
+    HOME.lat = CHOSEN.lat = s.lat;
+    HOME.lon = CHOSEN.lon = s.lon;
+    AWAY = false;
+    moves++;
     PLACE = s.name;
     store.set('overhead.home', s);
     store.set('overhead.places', [s].concat(beenTo().filter(function (o) { return o.lat !== s.lat || o.lon !== s.lon; })).slice(0, 6));
@@ -1690,7 +1895,9 @@ AIC:'a319 a321 a359 b772 b773 b788 b789 b744',ASL:'a319 a332 b737 atr42 e190',AU
     try { history.replaceState(null, '', location.pathname + (left ? '?' + left : '') + location.hash); } catch (e) { /* not allowed here */ }
     asking++;
     if (!DEMO) {                                          // nothing seen from the old place counts here
+      var kept = held();
       planes = {};
+      if (kept) planes[kept.hex] = kept;
       around = [];
       current = '';
       lastGood = lastReach = 0;
@@ -1698,7 +1905,7 @@ AIC:'a319 a321 a359 b772 b773 b788 b789 b744',ASL:'a319 a332 b737 atr42 e190',AU
       feeds.forEach(function (f) { if (!f.fails) f.sent = 0; });
     }
     redraw();
-    text('place', PLACE + ', ' + RADIUS + ' NM');
+    placeName();
     markControls();
     closePanel();
     render();
@@ -1743,7 +1950,7 @@ AIC:'a319 a321 a359 b772 b773 b788 b789 b744',ASL:'a319 a332 b737 atr42 e190',AU
     rows.forEach(function (row, i) {
       var p = list[i], d = p && describe(p), v = ['', '', '', '', '', ''], same = p && row.call === p.hex;
       if (p) v = [d.name.replace(/-/g, '').slice(0, 7), d.from ? d.from.code : '', d.to ? d.to.code : '', d.type,
-        ('    ' + height(p)).slice(-5), ('   ' + p.dist.toFixed(1)).slice(-4)];
+        ('    ' + height(p)).slice(-5), ('   ' + p.far.toFixed(p.far < 100 ? 1 : 0)).slice(-4)];
       row.call = p ? p.hex : '';
       var t = p ? livery(p.call).t : 'var(--line)';
       row.chip.style.background = typeof t === 'string' ? t : t[0];
@@ -1760,7 +1967,7 @@ AIC:'a319 a321 a359 b772 b773 b788 b789 b744',ASL:'a319 a332 b737 atr42 e190',AU
     var tags = $('tags'), placed = [];
     tags.textContent = '';
     list.slice(0, 14).forEach(function (p) {
-      var r = p.dist / RADIUS * 99, x = r * Math.sin(p.brg * RAD), y = -r * Math.cos(p.brg * RAD), right = x < 45;
+      var r = Math.min(p.dist / RADIUS, p === held() ? 1 : 9) * 99, x = r * Math.sin(p.brg * RAD), y = -r * Math.cos(p.brg * RAD), right = x < 45;
       if (placed.some(function (q) { return Math.abs(q[1] - y) < 11 && Math.abs(q[0] - x) < 42; })) return;
       placed.push([x, y]);
       var g = el('g', { 'class': 'tag', transform: 'translate(' + (x + (right ? 7 : -7)).toFixed(1) + ' ' + y.toFixed(1) + ')', 'text-anchor': right ? 'start' : 'end' });
@@ -1769,11 +1976,13 @@ AIC:'a319 a321 a359 b772 b773 b788 b789 b744',ASL:'a319 a332 b737 atr42 e190',AU
       b.textContent = feet(p);
       g.appendChild(a); g.appendChild(b); tags.appendChild(g);
     });
-    var near = list.reduce(function (a, b) { return b.dist < a.dist ? b : a; }), d = describe(near);
-    text('sCount', String(list.length));
+    var others = AWAY || abroad() ? list.filter(function (p) { return p !== held(); }) : list;
+    text('sCount', String(others.length));
     text('sCountText', 'aircraft within ' + RADIUS + ' NM');
-    text('sNear', near.dist.toFixed(1) + ' NM ' + compass(near.brg));
-    text('sNearText', 'Nearest: ' + d.name + (d.from ? ', ' + d.from.code + ' to ' + d.to.code : ''));
+    if (!others.length) others = list;
+    var near = others.reduce(function (a, b) { return b.dist < a.dist ? b : a; }), d = describe(near), own = near === held();
+    text('sNear', (own ? miles(near) : near.dist.toFixed(1)) + ' NM ' + compass(own ? near.way : near.brg));
+    text('sNearText', (own ? '' : 'Nearest: ') + d.name + (d.from ? ', ' + d.from.code + ' to ' + d.to.code : ''));
   }
 
   // ------------------------------------------------------------------ scenes
@@ -1826,7 +2035,7 @@ AIC:'a319 a321 a359 b772 b773 b788 b789 b744',ASL:'a319 a332 b737 atr42 e190',AU
   function dart(x, y, deg, k, c) { return '<path d="' + ABOVE + '" transform="translate(' + x + ' ' + y + ') rotate(' + deg + ') scale(' + k + ')" fill="' + c + '"/>'; }
   function compassRose(x, y, r, p) {
     return '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="none" stroke="var(--type)" stroke-width="4"/><circle cx="' + x + '" cy="' + y + '" r="7" fill="var(--type)"/>' +
-      '<path d="M0-' + r * .86 + 'L16-' + r * .3 + 'L0-' + r * .42 + 'L-16-' + r * .3 + 'Z" transform="translate(' + x + ' ' + y + ') rotate(' + Math.round(p.brg) + ')" fill="var(--red)"/>';
+      '<path d="M0-' + r * .86 + 'L16-' + r * .3 + 'L0-' + r * .42 + 'L-16-' + r * .3 + 'Z" transform="translate(' + x + ' ' + y + ') rotate(' + Math.round(p.way) + ')" fill="var(--red)"/>';
   }
 
   // --- maps. Coastlines (Natural Earth, public domain) load on first use; without them the maps still draw.
@@ -1937,8 +2146,20 @@ AIC:'a319 a321 a359 b772 b773 b788 b789 b744',ASL:'a319 a332 b737 atr42 e190',AU
     return ('000' + s[hex]).slice(-4);
   }
 
-  var IATA = { BA: 'BAW', U2: 'EZY', FR: 'RYR', LS: 'EXS', BY: 'TOM', KL: 'KLM', AF: 'AFR', LH: 'DLH', EI: 'EIN', EK: 'UAE', QR: 'QTR', VS: 'VIR', AA: 'AAL', DL: 'DAL', UA: 'UAL', SK: 'SAS', AY: 'FIN', IB: 'IBE', TP: 'TAP', LX: 'SWR', OS: 'AUA', SN: 'BEL', LO: 'LOT', TK: 'THY', PC: 'PGT', VY: 'VLG', W6: 'WZZ', W9: 'WUK', LM: 'LOG', EY: 'ETD', AC: 'ACA', SQ: 'SIA' };
-  var TRACK = (Q.get('track') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/^([A-Z][A-Z0-9]|[A-Z0-9][A-Z])(?=\d{1,4}[A-Z]?$)/, function (c) { return IATA[c] || c; });
+  // Airline codes on tickets and the ones used in the air.
+  var IATA = {}, ALSO = { EZY: ['EJU', 'EZS'], RYR: ['RUK'], WZZ: ['WUK', 'WMT'], BAW: ['CFE', 'EFW'], NOZ: ['NSZ'] };      // ALSO: sister airlines that fly under the same ticket code
+  ('2L:OAW 3O:MAC 3S:BOX 3U:CSC 4Y:OCN 4Z:LNK 5F:FIA 5J:CEB 5X:UPS 5Y:GTI 6E:IGO 6H:ISR 7C:JJA 7G:SFJ 8L:LKE 9C:CQH A3:AEE A9:TGZ AA:AAL AC:ACA AD:AZU AF:AFR AH:DAH AI:AIC AK:AXM AM:AMX ' +
+    'AQ:JYH AR:ARG AS:ASA AT:RAM AV:AVA AY:FIN AZ:ITY B3:BTN B6:JBU BA:BAW BC:SKY BF:FBU BG:BBC BI:RBA BJ:LBT BR:EVA BS:UBG BT:BTI BX:ABL BY:TOM BZ:BBG CA:CCA CI:CAL CL:CLH CM:CMP CV:CLX ' +
+    'CX:CPA CY:CYP CZ:CSN D0:DHK D7:XAX D8:NSZ DD:NOK DE:CFG DG:SRQ DL:DAL DP:PBD DR:RLH DT:DTA DX:DTR DY:NOZ EI:EIN EK:UAE EN:DLA ET:ETH EU:UEA EW:EWG EY:ETD F3:FAD F8:FLE F9:FFT FA:SFR ' +
+    'FB:LZB FD:AIQ FI:ICE FJ:FJI FM:CSH FO:FBZ FR:RYR FS:AYN FX:FDX FZ:FDB G3:GLO G4:AAY G9:ABY GA:GIA GF:GFA GJ:CDC GK:JJP GQ:SEH GR:AUR GS:GCR GX:CBG H2:SKU H4:HYS HA:HAL HB:HGB HC:SZN ' +
+    'HD:ADO HF:VRE HM:SEY HO:DKH HU:CHH HV:TRA HX:CRK HY:UZB I2:IBS IA:IAW IB:IBE ID:BTK IE:SOL IP:PAS IR:IRA IU:SJV IX:AXB IY:IYE IZ:AIZ J2:AHY J9:JZR JJ:TAM JL:JAL JQ:JST JT:LNI JU:ASL ' +
+    'JX:SJX K4:CKS KB:DRK KC:KZR KE:KAL KL:KLM KM:KMM KN:CUA KP:SKK KQ:KQA KU:KAC KY:KNA L6:MAI LA:LAN LG:LGL LH:DLH LJ:JNA LM:LOG LO:LOT LS:EXS LX:SWR LY:ELY M3:TUS MD:MDG ME:MEA MF:CXA ' +
+    'MH:MAS MK:MAU MM:APJ MP:MPH MS:MSR MU:CES MX:MXY N0:NBT NF:AVN NH:ANA NK:NKS NP:NIA NS:HBH NT:IBB NU:JTA NZ:ANZ OA:OAL OD:MXD OK:CSA OM:MGL OR:TFL OS:AUA OU:CTN OV:OMS OZ:AAR P4:APK ' +
+    'PA:ABQ PC:PGT PD:POE PG:BKP PK:PIA PN:CHB PO:PAC PQ:SQP PR:PAL PS:AUI PX:ANG Q2:DQA QB:QSM QC:CRC QF:QFA QG:CTV QH:BAV QP:AKJ QR:QTR QS:TVS QY:BCS QZ:AWQ R5:JAV RA:RNA RC:FLI RJ:RJA ' +
+    'RK:RUK RO:ROT RS:ASV RU:ABW S7:SBI SA:SAA SB:ACI SC:CDG SD:SUD SG:SEJ SI:BCI SK:SAS SL:TLM SM:MSC SN:BEL SQ:SIA SS:CRL SU:AFL SV:SVA SY:SCX T3:EZE TB:JAF TC:ATC TG:THA TK:THY TM:LAM ' +
+    'TN:THT TO:TVF TP:TAP TR:TGW TS:TSC TU:TAR TV:TBA TW:TWB TX:FWI U2:EZY U6:SVR UA:UAL UL:ALK UO:HKE UR:UGD UT:UTA UU:REU UX:AEA V7:VOE VA:VOZ VB:VIV VF:TKJ VJ:VJC VK:VGN VN:HVN VS:VIR ' +
+    'VY:VLG VZ:TVJ W3:ARA W5:IRM W6:WZZ W9:WUK WB:RWD WE:THD WF:WIF WG:SWG WK:EDW WN:SWA WS:WJA WY:OMA X3:TUI XJ:TAX XK:CCM XQ:SXS XY:KNE Y4:VOI YW:ANE Z2:APG ZE:ESR ZH:CSZ ').trim().split(' ').forEach(function (s) { IATA[s.slice(0, 2)] = s.slice(3); });
+  var TRACK = flightCode(Q.get('track'));
   var WHO = (Q.get('who') || '').slice(0, 24), tracked = null, trackAsked = 0, trackAvio = 0, trackAnswered = 0;
   function pollTrack() {               // the followed flight may be far away, so it has its own lookup
     if (!TRACK || DEMO || VIEW !== 'track' || Date.now() - trackAsked < 60000) return;
@@ -1976,11 +2197,12 @@ AIC:'a319 a321 a359 b772 b773 b788 b789 b744',ASL:'a319 a332 b737 atr42 e190',AU
       var list = c.list, by = {};
       list.forEach(function (p) { by[p.hex] = p; });
       pair = pair.filter(function (h) { return by[h]; });
+      if (held() && pair[0] !== HOLD.hex) pair = [HOLD.hex].concat(pair.filter(function (h) { return h !== HOLD.hex; })).slice(0, 2);
       list.forEach(function (p) { if (pair.length < 2 && pair.indexOf(p.hex) < 0) pair.push(p.hex); });
       var two = pair.map(function (h) { return { p: by[h], d: describe(by[h]) }; }), cap = c.sky === 'day' ? 'var(--type)' : '#fff', s;
       var row = UP ? 210 : 190, sky = B - (UP ? 700 : 408), cx = SW / 2;
       s = skyBands(sky) + '<circle cx="' + SW * (UP ? .78 : .55) + '" cy="' + (T + 190) + '" r="88" fill="var(--orb)"/>' + cloud(SW * .1, T + 120, 1.9) + cloud(SW * .47, T + (UP ? 300 : 150), 1.5) + cloud(SW * .84, sky * .72, 1.4);
-      s += header('The sky over ' + PLACE, c.now, cap) + bx(0, sky, SW, SH - sky, 'var(--paper)') + ln(0, sky, SW, sky, 'var(--type)', 4);
+      s += header(skyTitle(), c.now, cap) + bx(0, sky, SW, SH - sky, 'var(--paper)') + ln(0, sky, SW, sky, 'var(--type)', 4);
       two.forEach(function (x, i) {
         var y = sky + 16 + i * row, room = sky - T - 100, w, X, Y;
         if (UP) {
@@ -1997,7 +2219,7 @@ AIC:'a319 a321 a359 b772 b773 b788 b789 b744',ASL:'a319 a332 b737 atr42 e190',AU
         if (UP) s += tx(M + 70, y + 188, 34, list3([x.d.call, feet(x.p) + mark(x.p), knots(x.p)]), soft({ w: end - M - 80 }));
       });
       if (two.length < 2) s += tx(M + 70, sky + row + 90, 40, 'Waiting for a second aircraft', soft({}));
-      var rx = UP ? M + 96 : R - 110, ry = UP ? B - 142 : sky + 150, near = two[0].p.dist.toFixed(1) + ' NM ' + compass(two[0].p.brg);
+      var rx = UP ? M + 96 : R - 110, ry = UP ? B - 142 : sky + 150, near = miles(two[0].p) + ' NM ' + compass(two[0].p.way);
       if (UP) return s + ln(M, B - 262, R, B - 262, 'var(--rule)', 2) + compassRose(rx, ry, 84, two[0].p) + tx(M + 220, ry - 6, 60, near, { b: 800, w: R - M - 230 }) + tx(M + 220, ry + 44, 34, 'Where to look for number 1', soft({ w: R - M - 230 }));
       return s + compassRose(rx, ry, 92, two[0].p) + tx(rx, ry + 150, 34, near, soft({ a: 'middle' }));
     },
@@ -2011,8 +2233,9 @@ AIC:'a319 a321 a359 b772 b773 b788 b789 b744',ASL:'a319 a332 b737 atr42 e190',AU
         var up = d.from.lat > d.to.lat;
         s = m.open + m.line(r.from, 'var(--red)', 7) + m.line(r.to, 'var(--red)', 5, 'stroke-dasharray="4 16"') + place(m, r.from[0], d.from.code, city(d.from), up, r.to[0]) + place(m, r.to[r.to.length - 1], d.to.code, city(d.to), !up, r.to[0]);
       } else {
-        m = mapOf([[HOME.lon - 5, HOME.lat - 3], [HOME.lon + 5, HOME.lat + 3]], side, 0, SW - side, low, 60, 60);
-        s = m.open + place(m, [HOME.lon, HOME.lat], PLACE, '', false);
+        var wx = AWAY ? 18 : 5, wy = AWAY ? 11 : 3;      // out at sea, far enough to see a coast
+        m = mapOf([[HOME.lon - wx, HOME.lat - wy], [HOME.lon + wx, HOME.lat + wy]], side, 0, SW - side, low, 60, 60);
+        s = m.open + (AWAY ? '' : place(m, [HOME.lon, HOME.lat], PLACE, '', false));
       }
       var at = m.at(r ? r.to[0] : [spot.lon, spot.lat]);
       s += dart(at[0].toFixed(1), at[1].toFixed(1), Math.round(p.track || 0), 1.9, 'var(--red)') + m.close + (UP ? bx(0, low, SW, SH - low, 'var(--paper)') : bx(0, 0, side, SH, 'var(--paper)'));
@@ -2027,7 +2250,7 @@ AIC:'a319 a321 a359 b772 b773 b788 b789 b744',ASL:'a319 a332 b737 atr42 e190',AU
     },
 
     track: function (c) {
-      var p = TRACK && !DEMO ? tracked : c.p, cx = SW / 2, cy = SH / 2, W = R - M;
+      var p = TRACK && !DEMO && !held() ? tracked : c.p, cx = SW / 2, cy = SH / 2, W = R - M;
       if (!p) return header('Track a flight', c.now) + tx(cx, cy, 84, trackAnswered ? TRACK + ' is not in the air' : 'Looking for ' + TRACK, { a: 'middle', b: 800, w: W }) + tx(cx, cy + 80, 38, 'Checking again every minute', soft({ a: 'middle' }));
       var d = describe(p), spot = here(p), s = header('Following ' + (d.call || d.name), c.now), size = UP ? 78 : 84;
       if (!d.from) return s + tx(M, T + 210, size, (WHO || d.name) + ' is flying', { b: 800, w: W }) + tx(M, T + 280, 38, 'No route on file, so there is no arrival time', soft({ w: W })) + drawing(p, d, wide(cx - Math.min(W, 1150) / 2), wide(cy - 90), wide(Math.min(W, 1150)));
@@ -2050,8 +2273,8 @@ AIC:'a319 a321 a359 b772 b773 b788 b789 b744',ASL:'a319 a332 b737 atr42 e190',AU
     flightmap: function (c) {
       var known = c.list.map(function (p) { return { p: p, d: describe(p) }; }).filter(function (x) { return x.d.from; }).slice(0, 8);
       var lines = UP ? Math.min(known.length || 1, 5) : 1, low = B - (UP ? 96 + lines * 52 : 137);
-      var pts = [[HOME.lon, HOME.lat]], routes = known.map(function (x) { var r = routeOn(null, x.d.from, x.d.to, here(x.p)); pts = pts.concat(r.all); return r; });
-      if (pts.length < 2) pts = [[HOME.lon - (UP ? 7 : 14), HOME.lat - 9], [HOME.lon + (UP ? 7 : 14), HOME.lat + 9]];
+      var pts = AWAY ? [] : [[HOME.lon, HOME.lat]], routes = known.map(function (x) { var r = routeOn(null, x.d.from, x.d.to, here(x.p)); pts = pts.concat(r.all); return r; });
+      if (pts.length < 2) pts = [[HOME.lon - (UP ? 7 : 18), HOME.lat - 11], [HOME.lon + (UP ? 7 : 18), HOME.lat + 11]];
       var m = mapOf(pts, 0, 0, SW, low, UP ? 110 : 170, 130), s = m.open, seen = {}, home = m.at([HOME.lon, HOME.lat]);
       known.forEach(function (x, i) { s += m.line(routes[i].from, 'var(--blue)', 5) + m.line(routes[i].to, 'var(--red)', 5); });
       var used = [[home[0], home[1] - 30], [R - 200, T + 50], [R - 90, T + 50], [R - 330, T + 50]];
@@ -2066,8 +2289,9 @@ AIC:'a319 a321 a359 b772 b773 b788 b789 b744',ASL:'a319 a332 b737 atr42 e190',AU
           s += tx((a[0] + (back ? -18 : 18)).toFixed(0), (a[1] + 12).toFixed(0), 36, e[1].code, { b: 800, k: 'halo', a: back ? 'end' : '' });
         });
       });
+      if (AWAY && !describe(held()).from) s += dart(home[0].toFixed(1), home[1].toFixed(1), Math.round(held().track || 0), 1.5, 'var(--red)');
       known.forEach(function (x, i) { var a = m.at(routes[i].to[0]); s += dart(a[0].toFixed(1), a[1].toFixed(1), Math.round(x.p.track || 0), .9, 'var(--type)'); });
-      s += '<circle cx="' + home[0] + '" cy="' + home[1] + '" r="15" fill="var(--red)" stroke="var(--paper)" stroke-width="5"/>' + tx(home[0].toFixed(0), (home[1] - 30).toFixed(0), 34, 'You are here', { a: 'middle', b: 700, k: 'halo' }) + m.close + bx(0, low, SW, SH - low, 'var(--paper)');
+      s += (AWAY ? '' : '<circle cx="' + home[0] + '" cy="' + home[1] + '" r="15" fill="var(--red)" stroke="var(--paper)" stroke-width="5"/>' + tx(home[0].toFixed(0), (home[1] - 30).toFixed(0), 34, 'You are here', { a: 'middle', b: 700, k: 'halo' })) + m.close + bx(0, low, SW, SH - low, 'var(--paper)');
       var legs = known.map(function (x) { return x.d.name + ' ' + x.d.from.code + '–' + x.d.to.code; }), none = 'No routes on file for these flights yet';
       if (UP && known.length) known.slice(0, lines).forEach(function (x, i) { s += tx(M, low + 60 + i * 52, 36, x.d.name, { b: 700, w: 230 }) + tx(M + 250, low + 60 + i * 52, 36, city(x.d.from) + ' to ' + city(x.d.to), { w: R - M - 250 }); });
       else s += tx(M, low + 60, 38, known.length ? legs.join(' · ') : none, { b: 600, w: R - M });
@@ -2081,7 +2305,7 @@ AIC:'a319 a321 a359 b772 b773 b788 b789 b744',ASL:'a319 a332 b737 atr42 e190',AU
       });
       info.forEach(function (x) {
         x.kind = port && x.d.to && x.d.to.code === port.code ? 'Arriving' : port && x.d.from && x.d.from.code === port.code ? 'Departing' : 'Passing';
-        x.off = port ? distance(here(x.p), port) : x.p.dist;
+        x.off = port ? distance(here(x.p), port) : x.p.far;
       });
       var order = { Arriving: 0, Departing: 1, Passing: 2 }, tint = { Arriving: 'var(--blue)', Departing: 'var(--amber)', Passing: 'var(--green)' };
       info.sort(function (a, b) { return order[a.kind] - order[b.kind] || a.off - b.off; });
@@ -2116,21 +2340,21 @@ AIC:'a319 a321 a359 b772 b773 b788 b789 b744',ASL:'a319 a332 b737 atr42 e190',AU
     },
 
     tower: function (c) {
-      var s = header('Tower, ' + PLACE, c.now), top = T + 116, low = B - 74, W = R - M, size = UP ? 176 : 113, max = rowsFor(low - top, size);
+      var s = header('Tower, ' + (AWAY ? 'around ' : '') + centreName(), c.now), top = T + 116, low = B - 74, W = R - M, size = UP ? 176 : 113, max = rowsFor(low - top, size);
       size = Math.min(size * 1.3, (low - top) / max);
       c.list.slice(0, max).forEach(function (p, i) {
         var d = describe(p), y = Math.round(top + i * size), h = Math.round(size - 15), o = (h - (UP ? 161 : 98)) / 2, e = R - 28;
         s += bx(M, y, W, h, 'var(--card)', 'stroke="var(--type)" stroke-width="3"') + bx(M + 1, y + 1, 18, h - 2, phaseColour(p));
         y += o;
         if (UP) {
-          s += tx(M + 44, y + 52, 42, d.name, { b: 800 }) + tx(e, y + 52, 38, p.dist.toFixed(1) + ' NM ' + compass(p.brg), { a: 'end', b: 600 });
+          s += tx(M + 44, y + 52, 42, d.name, { b: 800 }) + tx(e, y + 52, 38, miles(p) + ' NM ' + compass(p.way), { a: 'end', b: 600 });
           s += tx(M + 44, y + 98, 36, d.from ? city(d.from) + ' to ' + city(d.to) : d.operator, { b: 600, w: W * .56 }) + tx(e, y + 98, 36, feet(p) + mark(p), { a: 'end', b: 600 });
           s += tx(M + 44, y + 140, 29, list3([d.model, d.reg]), soft({ w: W * .62 })) + tx(e, y + 140, 29, knots(p), soft({ a: 'end' }));
           return;
         }
         s += tx(M + 50, y + 45, 40, d.name, { b: 800 }) + tx(M + 50, y + 80, 28, list3([d.reg, d.model]), soft({ w: 470 }));
         s += tx(M + W * .335, y + 45, 40, d.from ? d.from.code + ' → ' + d.to.code : 'No route', { b: 700 }) + tx(M + W * .335, y + 80, 28, d.from ? city(d.from) + ' to ' + city(d.to) : d.operator, soft({ w: 480 }));
-        s += tx(e - 330, y + 45, 38, feet(p) + mark(p), { a: 'end', b: 600 }) + tx(e - 330, y + 80, 28, knots(p), soft({ a: 'end' })) + tx(e, y + 45, 38, p.dist.toFixed(1) + ' NM', { a: 'end', b: 600 }) + tx(e, y + 80, 28, 'to the ' + compass(p.brg), soft({ a: 'end' }));
+        s += tx(e - 330, y + 45, 38, feet(p) + mark(p), { a: 'end', b: 600 }) + tx(e - 330, y + 80, 28, knots(p), soft({ a: 'end' })) + tx(e, y + 45, 38, miles(p) + ' NM', { a: 'end', b: 600 }) + tx(e, y + 80, 28, 'to the ' + compass(p.way), soft({ a: 'end' }));
       });
       var gap = UP ? 190 : 220;
       [['var(--amber)', 'climbing'], ['var(--green)', 'level'], ['var(--blue)', 'descending']].forEach(function (k, i) { s += bx(M + i * gap - (UP && i === 2 ? 40 : 0), B - 50, 24, 24, k[0]) + tx(M + 34 + i * gap - (UP && i === 2 ? 40 : 0), B - 28, UP ? 28 : 30, k[1], SOFT); });
@@ -2148,7 +2372,7 @@ AIC:'a319 a321 a359 b772 b773 b788 b789 b744',ASL:'a319 a332 b737 atr42 e190',AU
           if (!p) continue;
           d = describe(p); y += (size - 140) / 2;
           s += tx(M, y + 64, 50, d.name, { b: 700, c: amber, w: 250 }) + tx(M + 270, y + 64, 46, d.from ? city(d.from) + ' to ' + city(d.to) : d.operator, { b: 500, w: W - 270 });
-          s += tx(M, y + 114, 32, d.model, soft({ k: 'q', w: W * .48 })) + tx(R - 200, y + 114, 34, feet(p) + mark(p), { a: 'end', b: 500 }) + tx(R, y + 114, 34, p.dist.toFixed(1) + ' NM', { a: 'end', b: 500 });
+          s += tx(M, y + 114, 32, d.model, soft({ k: 'q', w: W * .48 })) + tx(R - 200, y + 114, 34, feet(p) + mark(p), { a: 'end', b: 500 }) + tx(R, y + 114, 34, miles(p) + ' NM', { a: 'end', b: 500 });
         }
         return s;
       }
@@ -2161,7 +2385,7 @@ AIC:'a319 a321 a359 b772 b773 b788 b789 b744',ASL:'a319 a332 b737 atr42 e190',AU
         if (i < max - 1) s += ln(M, y, R, y, 'var(--rule)', 2);
         if (!p) continue;
         d = describe(p); y -= Math.round(size / 2 - 17);
-        [[d.name, 290 * k], [d.model, 360 * k], [d.from ? city(d.from) : '—', 260 * k], [d.to ? city(d.to) : '—', 255 * k], [height(p).toLocaleString('en-GB') + mark(p)], [p.dist.toFixed(1) + ' NM']].forEach(function (v, j) {
+        [[d.name, 290 * k], [d.model, 360 * k], [d.from ? city(d.from) : '—', 260 * k], [d.to ? city(d.to) : '—', 255 * k], [height(p).toLocaleString('en-GB') + mark(p)], [miles(p) + ' NM']].forEach(function (v, j) {
           s += tx(cols[j][0], y, j === 1 ? 36 : 46, v[0], { a: cols[j][2], b: j ? 500 : 700, w: v[1], c: j ? undefined : amber });
         });
       }
@@ -2208,10 +2432,10 @@ AIC:'a319 a321 a359 b772 b773 b788 b789 b744',ASL:'a319 a332 b737 atr42 e190',AU
       var tall = [[29032, 'Mount Everest'], [15774, 'Mont Blanc'], [4413, 'Ben Nevis'], [3209, 'Scafell Pike'], [1016, 'the Shard'], [518, 'Blackpool Tower']].filter(function (t) { return p.alt > t[0]; })[0];
       var say = d.from ? 'This plane is flying to ' + city(d.to) + '!' : d.shape === 'heli' ? 'Look, a helicopter!' : 'Look, it’s ' + d.name + '!', high = tall ? 'It is higher than ' + tall[1] + '!' : 'It is flying very low!';
       var lines = UP ? wrap(say, 19) : [say], more = UP ? wrap(high, 24) : [high], h = (UP ? 90 : 96) + lines.length * 88 + more.length * 70, w = UP ? SW - 70 : W * .86, y = B - 130 - h, pw = Math.min(UP ? SW - 80 : W * .66, (y - T - 130) * 640 / 210);
-      s += header('The sky over ' + PLACE, c.now, cap) + drawing(p, d, wide(cx - pw / 2), wide(T + 110 + (y - T - 120 - pw * .328) / 2), wide(pw)) + bx(wide(cx - w / 2), y, wide(w), h, 'var(--paper)', 'rx="44" stroke="var(--type)" stroke-width="6"');
+      s += header(skyTitle(), c.now, cap) + drawing(p, d, wide(cx - pw / 2), wide(T + 110 + (y - T - 120 - pw * .328) / 2), wide(pw)) + bx(wide(cx - w / 2), y, wide(w), h, 'var(--paper)', 'rx="44" stroke="var(--type)" stroke-width="6"');
       lines.forEach(function (t, i) { s += tx(cx, y + 118 + i * 88, 86, t, { a: 'middle', b: 800, w: w - 80, lc: 1 }); });
       more.forEach(function (t, i) { s += tx(cx, y + 118 + lines.length * 88 + i * 70 + 4, 58, t, { a: 'middle', b: 700, c: 'var(--red)', w: w - 80 }); });
-      return s + tx(cx, B - 52, 44, 'Look ' + WORDS[compass(p.brg)] + ' and give it a wave', { a: 'middle', b: 600, w: W, c: c.sky === 'night' ? '#fff' : '#1f1c1a' });
+      return s + tx(cx, B - 52, 44, AWAY ? 'Far away, ' + miles(p) + ' NM to the ' + WORDS[compass(p.way)] : 'Look ' + WORDS[compass(p.brg)] + ' and give it a wave', { a: 'middle', b: 600, w: W, c: c.sky === 'night' ? '#fff' : '#1f1c1a' });
     }
   };
 
@@ -2260,7 +2484,7 @@ AIC:'a319 a321 a359 b772 b773 b788 b789 b744',ASL:'a319 a332 b737 atr42 e190',AU
         put('v3', isNum(p.track) ? degrees(p) + '°' : '—');
         put('who', 'Cockpit, ' + (d.call || d.name));
         put('when', live(c.now));
-        var going = phase(p) + ', squawk ' + (p.squawk || 'none') + ', ' + p.dist.toFixed(1) + ' NM ' + compass(p.brg), route = d.from ? city(d.from) + ' to ' + city(d.to) : '';
+        var going = phase(p) + ', squawk ' + (p.squawk || 'none') + ', ' + miles(p) + ' NM ' + compass(p.way), route = d.from ? city(d.from) + ' to ' + city(d.to) : '';
         put('l1', UP ? d.operator : list3([d.operator, d.model, d.reg]));
         put('l2', UP ? list3([d.model, d.reg]) : (route ? route + ', ' : '') + going);
         put('l3', going);
@@ -2306,7 +2530,7 @@ AIC:'a319 a321 a359 b772 b773 b788 b789 b744',ASL:'a319 a332 b737 atr42 e190',AU
         if (UP) {
           put(bits[0].toUpperCase(), 27, top + 14, 15, white, 'left', E - 27);
           var tall = L >= 195, y = top + 32, foot = L - Math.round((SH - B) * L / SH) - 3;
-          put(bits[1], 4, y, 12, amber, 'left', 60); put(p.dist.toFixed(1) + ' NM', E, y, 12, amber, 'right', 44);
+          put(bits[1], 4, y, 12, amber, 'left', 60); put(miles(p) + ' NM', E, y, 12, amber, 'right', 44);
           dots(y + 5);
           var room = foot - 58 - (y + 8);                       // between the header and the numbers
           if (!d.from) { put(bits[2], C / 2, y + 8 + room / 2 + 6, 34, white, 'center', E - 4); put(bits[4].toUpperCase(), C / 2, y + 8 + room / 2 + 24, 13, grey, 'center', E - 4); }
@@ -2374,14 +2598,14 @@ AIC:'a319 a321 a359 b772 b773 b788 b789 b744',ASL:'a319 a332 b737 atr42 e190',AU
         set(2, ('    ' + height(p)).slice(-5), same);
         set(3, isNum(p.gs) ? ('  ' + Math.round(p.gs)).slice(-3) : '', same);
         set(4, isNum(p.track) ? degrees(p) : '', same);
-        set(5, ('   ' + p.dist.toFixed(1)).slice(-4), same);
-        put('who', 'The sky over ' + PLACE);
+        set(5, ('   ' + p.far.toFixed(p.far < 100 ? 1 : 0)).slice(-4), same);
+        put('who', skyTitle());
         put('when', live(c.now));
         put('c1', d.from ? city(d.from) : '');
         put('c2', d.to ? city(d.to) : '');
         put('info', UP ? d.operator + ' ' + d.model : list3([d.operator, d.model, d.reg]));
         put('u1', UP ? 'ft' + mark(p) : 'ft, ' + phase(p));
-        put('u2', 'NM ' + compass(p.brg));
+        put('u2', 'NM ' + compass(p.way));
         root.querySelector('.rose').innerHTML = '<svg viewBox="0 0 200 200" aria-hidden="true">' + compassRose(100, 100, 92, p) + '</svg>';
         if (!same) { this.hex = p.hex; putPicture('sfPlane', p, d, 'real'); }
       }
@@ -2444,7 +2668,10 @@ AIC:'a319 a321 a359 b772 b773 b788 b789 b744',ASL:'a319 a332 b737 atr42 e190',AU
 
   function choose(list) {
     var now = Date.now(), cur = list.filter(function (p) { return p.hex === current; })[0];
-    if (CLOSEST || STILL[VIEW]) {   // a small margin stops two planes swapping back and forth
+    if (held()) {                       // one plane was picked to stay on
+      cur = held();
+      setBar(false);
+    } else if (CLOSEST || STILL[VIEW]) {   // a small margin stops two planes swapping back and forth
       if (!cur || list[0].dist < cur.dist - .3) cur = list[0];
       setBar(false);
     } else if (!cur || (list.length > 1 && cycleAt && now - cycleAt >= CYCLE)) {
@@ -2453,7 +2680,7 @@ AIC:'a319 a321 a359 b772 b773 b788 b789 b744',ASL:'a319 a332 b737 atr42 e190',AU
       cur = others.sort(function (a, b) { return a.shown - b.shown || a.dist - b.dist; })[0];
       setBar(false);
     }
-    if (!CLOSEST && !STILL[VIEW]) {
+    if (!held() && !CLOSEST && !STILL[VIEW]) {
       if (list.length > 1 && !cycleAt) setBar(true);
       if (list.length < 2) setBar(false);
     }
@@ -2538,8 +2765,8 @@ AIC:'a319 a321 a359 b772 b773 b788 b789 b744',ASL:'a319 a332 b737 atr42 e190',AU
   }
 
   function telemetry(p) {
-    text('dist', p.dist.toFixed(1) + ' NM');
-    text('dir', compass(p.brg));
+    text('dist', miles(p) + ' NM');
+    text('dir', compass(p.way));
     text('alt', height(p).toLocaleString('en-GB'));
     text('trend', p.rate >= 128 ? '▲' : p.rate <= -128 ? '▼' : '—');
     text('gs', isNum(p.gs) ? String(Math.round(p.gs)) : '—');
@@ -2569,7 +2796,7 @@ AIC:'a319 a321 a359 b772 b773 b788 b789 b744',ASL:'a319 a332 b737 atr42 e190',AU
       }
       // Turn the short way round, so 359° to 1° is not a full spin.
       b.rot += ((((p.track || 0) - b.rot) % 360) + 540) % 360 - 180;
-      var r = p.dist / RADIUS * scale;
+      var r = Math.min(p.dist / RADIUS, p === held() ? 1 : 9) * scale;      // a followed plane far away sits on the edge, in its direction
       b.node.style.transform = 'translate(' + (r * Math.sin(p.brg * RAD)).toFixed(2) + 'px,' +
         (-r * Math.cos(p.brg * RAD)).toFixed(2) + 'px) rotate(' + b.rot.toFixed(1) + 'deg)';
       b.node.setAttribute('class', p.hex === current ? 'blip on' : p.dist > RADIUS ? 'blip out' : 'blip');
@@ -2684,15 +2911,19 @@ AIC:'a319 a321 a359 b772 b773 b788 b789 b744',ASL:'a319 a332 b737 atr42 e190',AU
     var sky = paperSky();
     if (!swapping) $('art').className = 'art ' + sky + (eastbound ? ' east' : ' west');
     $('pCap').className = sky === 'day' ? 'cap' : 'cap dark';
-    text('pPlace', 'The sky over ' + PLACE);
+    text('pPlace', skyTitle());
     text('pLive', live(now));
-    $('pNeedle').style.transform = 'rotate(' + Math.round(p.brg) + 'deg)';
+    $('pNeedle').style.transform = 'rotate(' + Math.round(p.way) + 'deg)';
   }
 
   function render() {
     var now = Date.now();
     if (DEMO) lastGood = now;
-    var list = overhead(), p = null, on = list.length || (VIEW === 'track' && TRACK && !DEMO);   // a followed flight shows even when the sky here is empty
+    pollHold();
+    aim();
+    var list = overhead(), p = null, own = held();
+    if (own && own.dist !== undefined) list = [own].concat(list.filter(function (x) { return x !== own; }));      // the followed plane comes first and shows from anywhere
+    var on = list.length || (VIEW === 'track' && TRACK && !DEMO);   // a followed flight shows even when the sky here is empty
     if (AUTO && list.length && now - autoAt > EVERY && !swapping && !panelOpen()) {
       autoAt = now;
       VIEW = NAMES[(NAMES.indexOf(VIEW) + 1) % NAMES.length];
@@ -2700,7 +2931,7 @@ AIC:'a319 a321 a359 b772 b773 b788 b789 b744',ASL:'a319 a332 b737 atr42 e190',AU
     }
     document.body.classList.toggle('empty', !on);
     document.body.classList.toggle('light', isLight());
-    pollTrack();
+    if (!own) pollTrack();
     if (on) {
       if (list.length) {
         p = choose(list);
@@ -2712,7 +2943,7 @@ AIC:'a319 a321 a359 b772 b773 b788 b789 b744',ASL:'a319 a332 b737 atr42 e190',AU
       if (VIEW === 'board') drawBoard(list);
       if (VIEW === 'radar') drawScope(list);
       if (VIEW === 'poster') drawSky(now, p);
-      ['status', 'bStatus', 'sStatus'].forEach(function (id) { text(id, DEMO ? UP ? 'DEMO' : 'OVERHEAD NOW (DEMO)' : UP ? 'OVERHEAD' : 'OVERHEAD NOW'); });
+      ['status', 'bStatus', 'sStatus'].forEach(function (id) { text(id, own ? 'FOLLOWING ' + HOLD.name + (now - own.t > COAST ? ' (ESTIMATED)' : '') : DEMO ? UP ? 'DEMO' : 'OVERHEAD NOW (DEMO)' : UP ? 'OVERHEAD' : 'OVERHEAD NOW'); });
       ['stamp', 'bClock', 'sStamp'].forEach(function (id) { text(id, stamp(now)); });
       showOnly(VIEWS[VIEW], p && now - p.t > 30000 ? ' late' : '');   // amber dot: gliding on older data
       $('standby').className = 'view';
@@ -2821,6 +3052,9 @@ AIC:'a319 a321 a359 b772 b773 b788 b789 b744',ASL:'a319 a332 b737 atr42 e190',AU
   press('pHome', function () { openFinder(false, document.body.classList.contains('keys')); });
   press('fBack', closeFinder);
   press('fHere', useMine);
+  press('fAll', function () { closePanel(); unfollow(); });
+  press('dHold', toggleFollow);
+  press('pPick', function () { openFinder(false, document.body.classList.contains('keys'), true); });
   $('seek').addEventListener('submit', function (e) { e.preventDefault(); search(); });
   $('rSlide').addEventListener('input', function () { setRange(+this.value); });
   $('seg').addEventListener('click', function (e) { if (e.target.value) setTheme(e.target.value); });
@@ -2862,6 +3096,8 @@ AIC:'a319 a321 a359 b772 b773 b788 b789 b744',ASL:'a319 a332 b737 atr42 e190',AU
     else if (/^[1-9]$/.test(k)) setView(NAMES[k - 1]);
     else if (k === 'a' || k === 'A') setAuto(!AUTO);
     else if (k === 'l' || k === 'L') { e.preventDefault(); openFinder(true, true); }
+    else if (k === 'p' || k === 'P') { e.preventDefault(); openFinder(true, true, true); }
+    else if ((k === ' ' && !onDock) || k === 'MediaPlayPause' || k === 'MediaPause' || k === 'MediaPlay') { e.preventDefault(); toggleFollow(); }      // the pause button of a remote
     else if (k === 't' || k === 'T') swapTheme();
     else if (k === 'f' || k === 'F') fullscreen();
     else if (k === '+' || k === '=') stepRange(1);
@@ -2895,7 +3131,8 @@ AIC:'a319 a321 a359 b772 b773 b788 b789 b744',ASL:'a319 a332 b737 atr42 e190',AU
 
   // ------------------------------------------------------------------ go
   measureScreen();
-  text('place', PLACE + ', ' + RADIUS + ' NM');
+  wasHeld();
+  placeName();
   if (DEMO) { if (DEMO === 'standby') startStandby(); else startDemo(); }
   else { pollTick(); setInterval(pollTick, 500); }
   render();

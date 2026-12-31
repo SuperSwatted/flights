@@ -15,6 +15,7 @@ Seventeen styles, each in light and dark. Move the cursor, tap the screen or pre
 
 - **Styles** opens a page with a picture of each style. "Change by itself" rotates through them all.
 - **Location** can be changed on screen: search for a town or UK postcode, type a latitude and longitude, or use the location of the device. The last few are kept to switch between.
+- **Follow a plane** keeps the display on one aircraft in place of the slide show. "Follow this plane" keeps the one on screen; "Choose one" lists those nearby and takes a flight number or registration for one further away. A flight looked up by its number can be anywhere in the world: every style moves there with it, so the radar and maps show the sky around that plane, and distances are from your own location. It lets go when the plane lands, when no feed has heard it for five minutes (up to four hours for one cruising far away, over an ocean for example, whose position is then marked as estimated), or when you press "Stop following".
 - **Scan range** goes from 1 to 100 nautical miles.
 - **Light, Dark or Original**. Original shows each style in its own colours.
 
@@ -25,6 +26,8 @@ Choices are remembered on that device.
 | Left, right (or swipe) | Previous or next style |
 | Enter, up, down | Open the chooser; arrows move, Enter picks, Escape or Back closes |
 | + and - | Larger or smaller scan range |
+| Space (Play/Pause on a TV remote) | Follow the plane on screen, or stop following |
+| P | Choose a plane to follow |
 | L | Change location |
 | T | Swap light and dark |
 | 1 to 9 | The first nine styles |
@@ -57,9 +60,9 @@ When nothing is in range, a large clock takes over. Beside it is the empty circl
 
 ## Aircraft
 
-The aircraft are real photographs from Wikimedia Commons, cut out from their background and levelled, showing the airline's own livery on that type. They are in [`photos/`](photos/), with every photographer and licence in [`photos/credits.html`](photos/credits.html).
+The aircraft are real photographs from Wikimedia Commons and Flickr, cut out from their background and levelled, showing the airline's own livery on that type. They are in [`photos/`](photos/), with every photographer and licence in [`photos/credits.html`](photos/credits.html).
 
-If there is no photo of an airline's exact type, its nearest size is shown in the same livery (an A321 for an A320, for example). If there is none of the airline at all, a plain white aircraft of that type or size is used. Special one-off paint jobs are not covered. A photo is never mirrored, because the airline's name would read backwards, so where only one side was available the plane may face the other way.
+Each file is named by airline, exact ICAO aircraft type and side: `BAW-b77w-w.webp` is a British Airways 777-300ER with its nose to the left. The exact type facing the way the plane is flying is used first. Without one, the same-length twin (an A320 for an A320neo) or the exact type facing the other way is shown, then the nearest type in the same family and the same livery. If there is none of the airline at all, a plain white aircraft of that type or size is used. Special one-off paint jobs are not covered. A photo is never mirrored, because the airline's name would read backwards.
 
 Only when no photo fits is the aircraft drawn from a 3D model, or, in the light version, shown as a picture made from one. The blueprint style always uses the models, as line drawings.
 
@@ -88,7 +91,7 @@ Combine with `&`.
 - Aircraft and routes: [hexdb.io](https://hexdb.io), then [adsbdb.com](https://www.adsbdb.com).
 - Place search: [Open-Meteo](https://open-meteo.com) with [GeoNames](https://www.geonames.org) data (CC BY 4.0), and [postcodes.io](https://postcodes.io) for UK postcodes. They receive only what is typed in the search box.
 - Coastlines: [Natural Earth](https://www.naturalearthdata.com) (public domain), loaded from cdn.jsdelivr.net by the map views.
-- Aircraft photographs: [Wikimedia Commons](https://commons.wikimedia.org), under the licences named in [`photos/credits.html`](photos/credits.html) (CC BY, CC BY-SA, CC0 or public domain). The cut-outs are offered under the same licence as each original.
+- Aircraft photographs: [Wikimedia Commons](https://commons.wikimedia.org) and [Flickr](https://www.flickr.com), under the licences named in [`photos/credits.html`](photos/credits.html) (CC BY, CC BY-SA, CC0 or public domain). The cut-outs are offered under the same licence as each original.
 - Aircraft shapes for the drawings: [Flightradar24/fr24-3d-models](https://github.com/Flightradar24/fr24-3d-models), many originally from FlightGear (GPL-2.0), loaded from cdn.jsdelivr.net and not included here.
 - The FlyItalyADSB key is never in this repository or in the page. [`light/_worker.js`](light/_worker.js), a small helper on Cloudflare Pages, adds it from a secret named `FLIGHT_KEY` in the `externalflightslight` project and serves both sites. A copy hosted anywhere else skips it and uses the other feeds.
 - adsb.lol and hexdb.io do not allow direct browser access, so they are read through the public relay `proxy.cors.dev`. The relay sees the coordinates you use.
