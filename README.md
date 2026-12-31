@@ -88,6 +88,7 @@ Combine with `&`.
 - adsb.lol and hexdb.io do not allow direct browser access, so they are read through the public relay `proxy.cors.dev`. The relay sees the coordinates you use.
 - With planes in range it asks for new positions about every 4 seconds. In between, position, height and heading are carried forward every second from the last report, so those are estimates until the next one. With an empty sky it asks every 8 to 30 seconds and looks up to 100 NM out, so a plane shows as soon as it crosses the edge.
 - The free feeds have daily limits (adsb.lol: 500 requests a day per address). As they run low, updates slow down. When they run out, the page says "No signal" until they answer again. Your own `key` or `feed` avoids this and refreshes every 2 seconds.
+- On a computer, the [Chrome extension](extension/README.md) reads [adsb.fi](https://adsb.fi) directly, about every 2 seconds and with no published daily limit. [Download it](https://github.com/SuperSwatted/flights/raw/main/overhead-extension.zip).
 
 Airline names and marks belong to their owners. This project is not affiliated with any airline or display maker.
 Not for navigation or safety use.

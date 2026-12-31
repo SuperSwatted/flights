@@ -1,0 +1,24 @@
+[
+  {
+    "id": 1,
+    "action": {
+      "type": "redirect",
+      "redirect": { "transform": { "queryTransform": { "addOrReplaceParams": [
+        { "key": "feed", "value": "https://opendata.adsb.fi/api/v3/lat/{lat}/lon/{lon}/dist/{radius}" }
+      ] } } }
+    },
+    "condition": { "urlFilter": "||externalflights.pages.dev/", "resourceTypes": ["main_frame"] }
+  },
+  {
+    "id": 2,
+    "action": {
+      "type": "modifyHeaders",
+      "responseHeaders": [{ "header": "Access-Control-Allow-Origin", "operation": "set", "value": "https://externalflights.pages.dev" }]
+    },
+    "condition": {
+      "urlFilter": "||opendata.adsb.fi/api/",
+      "initiatorDomains": ["externalflights.pages.dev"],
+      "resourceTypes": ["xmlhttprequest"]
+    }
+  }
+]
