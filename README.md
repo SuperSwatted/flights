@@ -3,6 +3,8 @@
 A gallery-style live display of the aircraft flying over your home, for TVs, monitors, tablets and phones. It fills the whole screen, wide or upright.
 One static `index.html`: no build step, no server.
 
+**Slow device?** Fire Sticks and older computers can use the light version, https://externalflightslight.pages.dev. It has the same styles and options, with the aircraft pictures painted in advance. Its page is in [`light/`](light/index.html).
+
 ## Try it
 
 Open the page with `?demo=1` for sample flights.
@@ -58,6 +60,8 @@ When nothing is in range, a large clock takes over. Beside it is the empty circl
 Each aircraft is drawn in your browser from a 3D model of its type, painted in its airline's livery. About 37 airlines have their full livery; the rest get a plain scheme in the airline's colours or a neutral one. Special one-off paint jobs are not covered. A type without its own model uses the closest one.
 
 A model is 1 to 8 MB and downloads the first time that type appears. If the TV has no WebGL, or a model cannot be loaded, a simpler drawing is shown.
+
+The light version downloads a finished picture of about 25 KB per aircraft instead, and needs no WebGL. An airline flying a type it is not known for shows as a plain white aircraft there. The pictures are served from the light site and are not kept in this repository.
 
 ## Options
 

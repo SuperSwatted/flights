@@ -7,7 +7,11 @@
         { "key": "feed", "value": "https://opendata.adsb.fi/api/v3/lat/{lat}/lon/{lon}/dist/{radius}" }
       ] } } }
     },
-    "condition": { "urlFilter": "||externalflights.pages.dev/", "resourceTypes": ["main_frame"] }
+    "condition": {
+      "urlFilter": "https://",
+      "requestDomains": ["externalflights.pages.dev", "externalflightslight.pages.dev"],
+      "resourceTypes": ["main_frame"]
+    }
   },
   {
     "id": 2,
@@ -18,6 +22,18 @@
     "condition": {
       "urlFilter": "||opendata.adsb.fi/api/",
       "initiatorDomains": ["externalflights.pages.dev"],
+      "resourceTypes": ["xmlhttprequest"]
+    }
+  },
+  {
+    "id": 3,
+    "action": {
+      "type": "modifyHeaders",
+      "responseHeaders": [{ "header": "Access-Control-Allow-Origin", "operation": "set", "value": "https://externalflightslight.pages.dev" }]
+    },
+    "condition": {
+      "urlFilter": "||opendata.adsb.fi/api/",
+      "initiatorDomains": ["externalflightslight.pages.dev"],
       "resourceTypes": ["xmlhttprequest"]
     }
   }
