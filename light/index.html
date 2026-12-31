@@ -848,10 +848,16 @@
   }
   function pollSoon() { feeds.forEach(function (f) { if (!f.fails && f.name !== 'AvioADSB') f.sent = 0; }); }
 
+  var landed = {};            // hex -> when it was last on the ground
   function readPlane(a, now) {
     var hex = String(a.hex || '').toLowerCase();
     if (!hex || !isNum(a.lat) || !isNum(a.lon)) return null;
+    if (a.alt_baro === 'ground') landed[hex] = now;
     if (!isNum(a.alt_baro) || a.alt_baro <= 0) return null;       // "ground" or missing
+    // A plane taxiing or just down can report an altitude in one message and "ground" in the next.
+    var hovers = /^(A7|B)/.test(a.category || '') || shapeOf(String(a.t || ''), a.category, String(a.desc || '')) === 'heli';
+    if (!hovers && isNum(a.gs) && a.gs < 30) landed[hex] = now;
+    if (landed[hex] && now - landed[hex] < 60000 && !(a.gs > (hovers ? 20 : 80) && now - landed[hex] > 5000)) return null;
     if (/^C/.test(a.category || '') || a.t === 'TWR') return null; // vehicles and masts
     var age = (isNum(a.seen_pos) ? a.seen_pos : 0) * 1000;
     if (age > 60000) return null;
@@ -877,6 +883,8 @@
       }
       fresh[p.hex] = p;
     });
+    // Feeds lose a plane for a moment now and then: let it glide on briefly, so the screen does not jump to another flight.
+    Object.keys(planes).forEach(function (h) { if (!fresh[h] && !(landed[h] > now - 60000) && now - planes[h].t < 20000) fresh[h] = planes[h]; });
     planes = fresh;
     Object.keys(planes).forEach(function (h) { if (distance(HOME, planes[h]) < RADIUS + 3) enrich(planes[h]); });
   }
@@ -909,7 +917,7 @@
       var spot = here(p);
       p.dist = distance(HOME, spot);
       p.brg = bearing(HOME, spot);
-      (p.dist <= RADIUS ? out : around).push(p);
+      (p.dist <= RADIUS + (h === current ? 1 : 0) ? out : around).push(p);      // the one on show may cross the edge a little without flickering
     });
     function near(a, b) { return a.dist - b.dist; }
     around.sort(near);
@@ -1801,8 +1809,9 @@ AIC:'a319 a321 a359 b772 b773 b788 b789 b744',ASL:'a319 a332 b737 atr42 e190',AU
           px = ax; py = ay;
           X.push(ax); Y.push(ay); O.push((ax < x - 20 ? 1 : ax > x + w + 20 ? 2 : 0) | (ay < y - 20 ? 4 : ay > y + h + 20 ? 8 : 0));
         }
-        for (var j = 0; j < X.length; j++) {
-          if (j && j < X.length - 1 && O[j - 1] & O[j] & O[j + 1]) continue;
+        for (var j = 0, last = 0; j < X.length; j++) {
+          if (j && j < X.length - 1 && O[last] & O[j] & O[j + 1]) continue;      // compared with the last point kept, or the line would cut a corner of the map
+          last = j;
           part += (part ? 'L' : 'M') + X[j].toFixed(1) + ' ' + Y[j].toFixed(1);
         }
         d += part + 'Z';
