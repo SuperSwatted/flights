@@ -14,7 +14,7 @@
 <!--
   OVERHEAD: a gallery-style live flight display for TVs, monitors and phones.
   One static file: no build step, no server. This is the light edition for TV sticks and older computers: the same
-  display, with the aircraft pictures painted in advance (planes/) so nothing has to be drawn in 3D here. Any static host will do.
+  display, with drawings painted in advance (planes/) so nothing has to be drawn in 3D here. Any static host will do.
 
   Move the cursor, tap, or press OK on a remote for the controls: style, scan range, light or dark.
 
@@ -38,8 +38,10 @@
   Keys: left and right change style, Enter opens the controls, + and - change the range,
   T swaps light and dark, A rotates through the styles, F is full screen.
 
-  Data: adsb.lol (ODbL), AvioADSB (CC BY-NC 4.0, non-commercial), hexdb.io, adsbdb.com.
+  Data: FlyItalyADSB (CC BY-SA 4.0, through the small helper light/_worker.js), adsb.lol (ODbL), AvioADSB (CC BY-NC 4.0, non-commercial), hexdb.io, adsbdb.com.
   Coastlines: Natural Earth (public domain), in land.json.
+  Aircraft photographs: Wikimedia Commons, under CC BY, CC BY-SA, CC0 or public domain; every photographer is in
+  photos/credits.html. Aircraft without one are drawn from models.
   Aircraft shapes: Flightradar24 fr24-3d-models, many from FlightGear (GPL-2.0). The pictures
   in planes/ were made from them by the full version, which paints the airline liveries on.
   adsb.lol and hexdb.io are read through the public relay proxy.cors.dev.
@@ -626,7 +628,7 @@
     <button id="pClose">Close</button>
   </div>
   <div id="styles"></div>
-  <p class="credit">Flight data: <a href="https://adsb.lol" target="_blank" rel="noopener">adsb.lol</a> and <a href="https://avioadsb.org" target="_blank" rel="noopener">AvioADSB</a>. Aircraft and routes: <a href="https://hexdb.io" target="_blank" rel="noopener">hexdb.io</a> and <a href="https://www.adsbdb.com" target="_blank" rel="noopener">adsbdb.com</a>. Place search: <a href="https://open-meteo.com" target="_blank" rel="noopener">Open-Meteo</a>, <a href="https://www.geonames.org" target="_blank" rel="noopener">GeoNames</a> and <a href="https://postcodes.io" target="_blank" rel="noopener">postcodes.io</a>.</p>
+  <p class="credit">Flight data: <a href="https://flyitalyadsb.com" target="_blank" rel="noopener">FlyItalyADSB</a> (CC BY-SA 4.0), <a href="https://adsb.lol" target="_blank" rel="noopener">adsb.lol</a> and <a href="https://avioadsb.org" target="_blank" rel="noopener">AvioADSB</a>. Aircraft and routes: <a href="https://hexdb.io" target="_blank" rel="noopener">hexdb.io</a> and <a href="https://www.adsbdb.com" target="_blank" rel="noopener">adsbdb.com</a>. Place search: <a href="https://open-meteo.com" target="_blank" rel="noopener">Open-Meteo</a>, <a href="https://www.geonames.org" target="_blank" rel="noopener">GeoNames</a> and <a href="https://postcodes.io" target="_blank" rel="noopener">postcodes.io</a>. Aircraft photos: Wikimedia Commons, <a href="photos/credits.html">see every photographer</a>.</p>
   <div id="finder">
     <div class="ask"><h1>Change location</h1><button id="fBack">Back</button></div>
     <form id="seek" action="#">
@@ -758,6 +760,10 @@
   // are plenty, then less and less often, so the screen slows down instead of going blind.
   var quota = null;
   function noteQuota(url, r) {
+    if (LIVE && url.indexOf(LIVE) === 0) {
+      var most = parseInt(r.headers.get('x-left'), 10);
+      if (isFinite(most)) monthLeft = most;
+    }
     if (url.indexOf('api.adsb.lol') < 0) return;
     var left = parseInt(r.headers.get('x-ratelimit-remaining'), 10), secs = parseInt(r.headers.get('x-ratelimit-reset'), 10);
     if (isFinite(left)) quota = { left: left, reset: Date.now() + (secs || 3600) * 1000 };
@@ -766,6 +772,15 @@
     var some = overhead().length, gap = some ? 4000 : quiet();
     if (quota && Date.now() < quota.reset && quota.left < 100) gap *= Math.pow(100 / Math.max(5, quota.left), 1.5);
     return Math.min(gap, some ? 60000 : 120000);
+  }
+  // This site's own helper (light/_worker.js) keeps a FlyItalyADSB key out of sight. Its allowance is
+  // counted per month, so spread what is left over the days that are left.
+  var HOST = location.hostname, monthLeft = null;
+  var LIVE = /(^|\.)externalflightslight\.pages\.dev$/.test(HOST) ? '/live/' : /(^|\.)externalflights\.pages\.dev$/.test(HOST) ? 'https://externalflightslight.pages.dev/live/' : '';
+  function liveGap() {
+    var some = overhead().length, d = new Date(), fair = 9000;
+    if (monthLeft !== null) fair = (Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1) - d.getTime()) / Math.max(1, monthLeft);
+    return Math.min(60000, some ? Math.max(4000, fair * .8) : Math.max(quiet(), fair * 1.5));
   }
   function quiet() {          // nothing in range: ask again before the next plane could arrive
     var soonest = around.reduce(function (s, p) { return Math.min(s, isNum(p.gs) && p.gs > 30 ? (p.dist - RADIUS) / p.gs * 3600000 : s); }, Infinity);
@@ -796,6 +811,10 @@
     name: 'airplanes.live', gap: fixed(2000),
     get: function () { return getJSON('https://api.airplanes.live/v2/point/' + point(130), { 'X-API-Key': Q.get('key') }); }
   });
+  if (LIVE) feeds.push({
+    name: 'FlyItalyADSB', gap: liveGap,
+    get: function () { return getJSON(LIVE + point(130)); }
+  });
   feeds.push({
     name: 'adsb.lol', gap: lolGap,
     get: function () { return getCors('https://api.adsb.lol/v2/point/' + point(130)); }
@@ -808,7 +827,7 @@
 
   // One pass: the first feed that is due and answers wins. A healthy feed that is only
   // waiting for its next turn is waited for; the ones after it are for when it fails.
-  var polling = false;
+  var polling = false, used = false;      // used: the last refusal was about a feed's request limit
   function poll() {
     var i = 0;
     function next() {
@@ -829,11 +848,13 @@
         if (from !== HOME.lat + '/' + HOME.lon) return;         // the location was changed meanwhile
         lastReach = wide;
         lastGood = Date.now();
+        used = false;
         ingest(list, (sent + lastGood) / 2);       // the snapshot was taken about half way through the request
       }).catch(function (e) {
         f.fails = (f.fails || 0) + 1;
-        // The relay has several addresses, each with its own allowance, so one that is used up is no reason to stop for long.
-        f.due = Date.now() + Math.min(900000, (e.status === 429 ? 10000 : 4000) * Math.pow(2, f.fails));
+        // Wait as long as the feed asks, otherwise a little longer each time, but never so long that the screen sits on "No signal".
+        f.due = Date.now() + Math.max(Math.min(600, e.wait || 0) * 1000, Math.min(60000, (e.status === 429 ? 6000 : 4000) * Math.pow(2, f.fails - 1)) * (.8 + Math.random() * .4));
+        used = e.status === 429;
         console.info('[overhead] ' + f.name + ' unavailable: ' + e.message);
         return next();
       });
@@ -1086,7 +1107,22 @@
     RUK: 'Ryanair UK', RYR: 'Ryanair', RRR: 'Royal Air Force', SAS: 'SAS', SIA: 'Singapore Airlines', SVA: 'Saudia', SWR: 'Swiss',
     SXS: 'SunExpress', TAP: 'TAP Air Portugal', TAY: 'ASL Airlines Belgium', THY: 'Turkish Airlines', TOM: 'TUI Airways', TRA: 'Transavia',
     TVF: 'Transavia France', TVS: 'Smartwings', UAE: 'Emirates', UAL: 'United Airlines', UPS: 'UPS', VIR: 'Virgin Atlantic', VLG: 'Vueling',
-    VOE: 'Volotea', WGN: 'Western Global', WIF: 'Widerøe', WMT: 'Wizz Air Malta', WUK: 'Wizz Air UK', WZZ: 'Wizz Air'
+    VOE: 'Volotea', WGN: 'Western Global', WIF: 'Widerøe', WMT: 'Wizz Air Malta', WUK: 'Wizz Air UK', WZZ: 'Wizz Air',
+    AAR: 'Asiana Airlines', AAY: 'Allegiant Air', ABY: 'Air Arabia', AEA: 'Air Europa', AEE: 'Aegean', AHY: 'Azerbaijan Airlines', ALK: 'SriLankan Airlines',
+    AMX: 'Aeroméxico', ANA: 'All Nippon Airways', ANE: 'Air Nostrum', ANZ: 'Air New Zealand', ARG: 'Aerolíneas Argentinas', ASA: 'Alaska Airlines',
+    AXB: 'Air India Express', AZG: 'Silk Way West', AZU: 'Azul', BBC: 'Biman Bangladesh', BCY: 'CityJet', BLX: 'TUI fly Nordic', BOX: 'AeroLogic',
+    CAL: 'China Airlines', CCA: 'Air China', CEB: 'Cebu Pacific', CES: 'China Eastern', CKS: 'Kalitta Air', CMP: 'Copa Airlines', CSN: 'China Southern',
+    DAH: 'Air Algérie', DHX: 'DHL', EDV: 'Endeavor Air', EDW: 'Edelweiss', ELY: 'El Al', ENT: 'Enter Air', ENY: 'Envoy Air', EVA: 'EVA Air', FBU: 'French bee',
+    FDB: 'flydubai', FFT: 'Frontier', FHY: 'Freebird Airlines', FPO: 'ASL Airlines France', GIA: 'Garuda Indonesia', GJS: 'GoJet', GTI: 'Atlas Air',
+    HAL: 'Hawaiian Airlines', HOP: 'Air France Hop', HVN: 'Vietnam Airlines', IAW: 'Iraqi Airways', IBB: 'Binter Canarias', JAF: 'TUI fly Belgium',
+    JAL: 'Japan Airlines', JBU: 'JetBlue', JIA: 'PSA Airlines', JST: 'Jetstar', JZA: 'Jazz Aviation', JZR: 'Jazeera Airways', KAL: 'Korean Air', KLC: 'KLM Cityhopper',
+    KNE: 'flynas', KZR: 'Air Astana', LAN: 'LATAM', LBT: 'Nouvelair', LGL: 'Luxair', LHX: 'Lufthansa City Airlines', MAS: 'Malaysia Airlines',
+    MEA: 'Middle East Airlines', MSC: 'Air Cairo', MSR: 'EgyptAir', MXD: 'Batik Air Malaysia', MXY: 'Breeze Airways', NBT: 'Norse Atlantic', NCR: 'National Airlines', NKS: 'Spirit Airlines',
+    NOS: 'Neos', OAL: 'Olympic Air', OCN: 'Discover Airlines', OMA: 'Oman Air', OMS: 'SalamAir', PAL: 'Philippine Airlines', PDT: 'Piedmont Airlines',
+    POE: 'Porter Airlines', ROU: 'Air Canada Rouge', RWD: 'RwandAir', SAA: 'South African Airways', SEH: 'Sky Express', SHT: 'British Airways', SKW: 'SkyWest',
+    SRR: 'Star Air', SWA: 'Southwest', SWN: 'West Air Sweden', TAR: 'Tunisair', TFL: 'TUI fly Netherlands', TGW: 'Scoot', THA: 'Thai Airways', TKJ: 'AJet',
+    TSC: 'Air Transat', TUI: 'TUI fly', UBT: 'Norse Atlantic UK', UZB: 'Uzbekistan Airways', VIV: 'Viva', VJC: 'VietJet Air', VKG: 'Sunclass Airlines',
+    VOI: 'Volaris', VOZ: 'Virgin Australia', WAZ: 'Wizz Air Abu Dhabi'
   };
   function titleCase(s) {
     return s.replace(/[A-Za-z]{4,}/g, function (w) { return w === w.toUpperCase() ? w[0] + w.slice(1).toLowerCase() : w; });
@@ -1129,7 +1165,8 @@
     AMX: { t: '#14295f', n: '#14295f', r: 1 }, MAC: { t: '#d2232a', n: '#d2232a' }, RAM: { t: ['#b81f2d', '#1a7a4a'], n: '#b81f2d' }, PIA: { t: '#1d6b3b', n: '#1d6b3b' }, SVA: { b: '#f3eee1', t: '#1f6a48', n: '#1f6a48' }, RRR: { b: '#aeb4b8', t: '#aeb4b8', n: '#565d62', u: '#9aa1a6' },
     NJE: { t: '#f7f7f4', n: '#7b2436' }, AWC: { t: '#22345c', n: '#22345c' }, AUR: { t: '#f2c12e', n: '#31507e' }, ITY: { b: '#1d57a5', t: '#1d57a5', n: '#ffffff', u: '#1d57a5' }, IGO: { t: '#21359a', n: '#21359a', u: '#21359a' }
   };
-  var SAME = { RUK: 'RYR', EJU: 'EZY', EZS: 'EZY', CFE: 'BAW', EFW: 'BAW', CLH: 'DLH', DLA: 'DLH', GEC: 'DLH', EAI: 'EIN', WUK: 'WZZ', WMT: 'WZZ', NAX: 'NOZ', NSZ: 'NOZ', DHK: 'BCS', TVF: 'TRA', IBS: 'IBE' };
+  var SAME = { RUK: 'RYR', EJU: 'EZY', EZS: 'EZY', CFE: 'BAW', EFW: 'BAW', CLH: 'DLH', DLA: 'DLH', GEC: 'DLH', EAI: 'EIN', WUK: 'WZZ', WMT: 'WZZ', NAX: 'NOZ', NSZ: 'NOZ', DHK: 'BCS', UBT: 'NBT', TVF: 'TRA', IBS: 'IBE',
+    KLC: 'KLM', SHT: 'BAW', LHX: 'DLH', SWU: 'SWR', HOP: 'AFR', ANE: 'IBE', TUI: 'TOM', BLX: 'TOM', JAF: 'TOM', TFL: 'TOM', DHX: 'BCS', BOX: 'BCS', WAZ: 'WZZ', EDV: 'DAL', ENY: 'AAL', JIA: 'AAL', PDT: 'AAL', GJS: 'UAL', JZA: 'ACA' };
   function livery(call) {
     var k = String(call || '').slice(0, 3);
     return (/^[A-Z]{3}\d/.test(call || '') && LIVERY[SAME[k] || k]) || { t: '#66727d', n: '#66727d' };
@@ -1269,6 +1306,45 @@
     return h > 6 ? 'day' : h > -7 ? 'dusk' : 'night';
   }
 
+  // ------------------------------------------------------------------ photographs
+  // photos/<airline>-<model>-<direction>.webp: real aircraft, cut out of freely licensed photographs. Every
+  // photographer is named in photos/credits.html. Each entry lists models; w = nose left, e = nose right.
+  // An airline's name would read backwards in a mirrored picture, so none is ever mirrored.
+  var PHOTOS = { AAL: 'a321:we b738:we b789:w crj900:we e145:e e170:w', AAR: 'a359:we', AAY: 'a320:we b738:w', ABY: 'a320:we', ACA: 'a321:w b773:w b789:we crj900:we cs300:w e170:we q400:e', AEA: 'b738:we b789:we', AEE: 'a320:we', AFR: 'a320:we a321:we a332:e a359:we b773:we b789:w cs300:we', AHY: 'a320:e', AIC: 'b773:we b788:w', ALK: 'a333:we', AMX: 'b789:w', ANA: 'b789:we', ANE: 'crj900:we', ANZ: 'b789:e', ARG: 'a332:e', ASA: 'b739:we', ASL: 'a319:we atr42:w', AUA: 'a320:we e190:we', AUR: 'atr42:we', AXB: 'b738:w', AZG: 'b772:we', AZU: 'a333:we', BAW: 'a320:we a321:we a359:we a380:we b773:we b789:w e190:we', BBC: 'b789:e', BCS: 'a306:we a332:w b752:w b763:we b772:we', BCY: 'bae146:we', BEL: 'a320:we', BLX: 'b738:we', BOX: 'b772:e', BTI: 'cs300:we', CAL: 'a359:we', CCA: 'b738:we b773:we', CEB: 'a320:we', CES: 'a320:w', CFG: 'a321:we a332:w', CHH: 'b738:w b789:we', CKS: 'b772:w', CLX: 'b748:we', CMP: 'b738:e', CPA: 'a359:w b748:e b773:we', CSC: 'a359:we', CSN: 'a320:e a359:we', CTN: 'a319:w cs300:w q400:w', DAH: 'b738:we', DAL: 'a321:w a333:we a359:we b712:we b739:we b752:we b763:we cs100:we', DLA: 'e190:we', DLH: 'a319:we a333:we a343:e a359:we a380:e b744:w b748:we crj900:we', EAI: 'atr42:we', EDW: 'a320:we', EIN: 'a21n:w a320:we a321:we a333:we', ELY: 'b739:we b789:we', ENT: 'b738:we', ETD: 'a320:e a380:w b789:e', ETH: 'a359:we b788:e', EVA: 'b773:w', EWG: 'a320:we', EXS: 'a321:we b738:we b752:we', EZY: 'a21n:e a319:we a320:we a321:we', FBU: 'a359:w', FDB: 'b738:e', FDX: 'b752:w b763:w b772:we md11:we', FFT: 'a320:e', FHY: 'a320:we', FIN: 'a320:e a321:w a359:we atr42:e e190:e', FPO: 'b738:w', GEC: 'b772:we', GFA: 'a320:w b789:we', GIA: 'a333:we', GTI: 'b748:w', HAL: 'a332:w', HOP: 'e190:we', HVN: 'a359:we b789:e', IAW: 'b738:w', IBB: 'atr42:w', IBE: 'a319:e a320:we a321:we a333:w a359:we atr42:we', IGO: 'a320:e', ITY: 'a320:e a333:we', JAF: 'b738:we', JAL: 'b789:we', JBU: 'a321:w cs300:we', JST: 'a320:we', JZR: 'a320:w', KAC: 'a320:we b773:we', KAL: 'b748:we b773:we', KLM: 'a321:we b738:e b773:w b789:we e170:we e190:we e295:we', KNE: 'a320:we', KQA: 'b788:e', KZR: 'a321:e', LAN: 'b789:we', LBT: 'a320:we', LGL: 'b738:e q400:e', LOG: 'atr42:e e145:e', LOT: 'b738:we b788:w e190:w', LZB: 'cs300:we', MAC: 'a320:we', MAS: 'a333:e b738:we', MEA: 'a320:we', MSC: 'a320:we', MSR: 'b738:we b789:w', MXD: 'b738:e', MXY: 'cs300:w', NBT: 'b789:we', NCR: 'b744:e', NKS: 'a320:we', NOS: 'b738:we', NOZ: 'b38m:we b738:we', NPT: 'b738:w', OAL: 'atr42:we q400:we', OCN: 'a320:we a333:e', OMA: 'b738:w b789:we', OMS: 'a320:w', PAL: 'a321:w', PGT: 'a320:we a321:we b738:we', PIA: 'a320:e', POE: 'e190:we', QFA: 'a380:e b738:we b789:we', QTR: 'a320:we a332:we a359:we a380:we b773:we b788:e', RAM: 'b738:we b788:we', RJA: 'b788:we', ROU: 'a320:e', RRR: 'a332:w a400:we', RWD: 'a333:we', RYR: 'b38m:we b738:we', SAA: 'a343:e', SAS: 'a320:we a359:we crj900:we', SEH: 'a320:we', SIA: 'a359:we a380:w b773:e', SKW: 'crj700:we e170:w', SRR: 'b763:w', SVA: 'a320:w a333:w b773:w b789:we', SWA: 'b738:w', SWN: 'b738:w', SWR: 'a320:we a321:e a333:we a343:w b773:e cs300:we', SXS: 'b738:e', TAP: 'a320:we a333:we e190:we', TAR: 'a320:e', TAY: 'b737:e', TGW: 'a320:e b789:we', THA: 'a359:we b773:e', THY: 'a321:e a333:we a359:w b738:w b773:we b789:we', TKJ: 'b738:w', TOM: 'b738:we b788:e', TRA: 'a321:w b738:we', TSC: 'a321:we', TVS: 'b738:we', UAE: 'a380:w b773:we', UAL: 'a319:w a320:we a321:we b738:w b789:w crj700:w e170:we', UPS: 'a306:e b748:we b752:e b763:we', UZB: 'b788:e', VIR: 'a359:we b789:we', VIV: 'a320:we', VJC: 'a321:we', VKG: 'a321:e', VLG: 'a320:we a321:we', VOE: 'a319:w', VOI: 'a320:we', VOZ: 'b738:w', WIF: 'dh8a:w e190:e q400:we', WZZ: 'a21n:we a321:we', type: 'a109:e a139:e a169:w a319:e a320:e a332:e atr42:e b407:w b737:we b738:we b744:we b763:e be20:w c152:we c17:e c172:we c25a:w c56x:w c68a:we citation:w cl35:we cl60:w crj700:w d328:w da42:we e55p:we ec35:w ec45:w eufi:e f2th:w glex:we glf5:we glf6:we hawk:e heli:w lj45:we pa28:e pc12:we r44:e s92:we sf34:we sr22:w' };
+  // aircraft that look nearly the same from the side: the right livery on the next size up or down
+  var ALIKE = {
+    a318: 'a319 a320', a319: 'a320 a318 a321', a320: 'a319 a321', a321: 'a320 a319', a332: 'a333', a333: 'a332', a343: 'a346', a346: 'a343', b736: 'b737 b738', b737: 'b738 b739', b738: 'b739 b737', b739: 'b738 b737',
+    b744: 'b748', b748: 'b744', b752: 'b753', b753: 'b752', b762: 'b763', b763: 'b762 b764', b764: 'b763', b772: 'b773', b773: 'b772', b788: 'b789', b789: 'b788', cs100: 'cs300', cs300: 'cs100', e170: 'e190', e190: 'e170', crj700: 'crj900', crj900: 'crj700'
+  };
+  // then any aircraft of the airline of about the same size: its own livery matters more than the exact type
+  var SIZES = ['a320 b738 a321 b739 a319 b737 cs300 cs100 a318 b736 b752 b753', 'b789 a333 b773 a359 b772 a332 b788 b763 b764 b762 a343 a346 b744 b748 a380', 'e190 e170 crj900 crj700 e145 bae146', 'atr42 q400 d328 sf34'];
+  function photoOf(p, name, way, type) {
+    var code = /^[A-Z]{3}\d/.test(p.call) ? p.call.slice(0, 3) : '', owners = code ? [code, SAME[code]] : [], names = [name].concat((ALIKE[name] || '').split(' '));
+    SIZES.forEach(function (s) { if ((' ' + s + ' ').indexOf(' ' + name + ' ') >= 0) names = names.concat(s.split(' ')); });
+    owners.push('type');                                        // private aircraft, and unpainted airliners for airlines without a photograph
+    for (var i = 0; i < owners.length; i++) {
+      var own = PHOTOS[owners[i]];
+      if (!own) continue;
+      var exact = String(type || '').toLowerCase().replace(/[^a-z0-9]/g, ''), any = '';
+      for (var j = -1; j < names.length; j++) {        // the very type, the model, then its near twins
+        var n = j < 0 ? exact : names[j], m = n && (' ' + own + ' ').match(new RegExp(' ' + n + ':([we]+) '));
+        if (m && m[1].indexOf(way) >= 0) return owners[i] + '-' + n + '-' + way;
+        if (m && !any) any = owners[i] + '-' + n + '-' + m[1][0];                    // facing the other way is better than nothing
+      }
+      if (any) return any;
+    }
+    return '';
+  }
+  var missing = {};                    // photographs that would not load, and when
+  function loadPhoto(pic, file, done, otherwise) {
+    var im = pic.img = new Image(), url = 'photos/' + file + '.webp', tries = 0;
+    im.onload = function () { pic.url = im.src; done(); };
+    im.onerror = function () {         // weak Wi-Fi: ask again before settling for a drawing
+      if (++tries > 3) { missing[file] = Date.now(); otherwise(); } else setTimeout(function () { im.src = url + '?' + tries; }, tries * 1500);
+    };
+    im.src = url;
+  }
+
   // ------------------------------------------------------------------ aircraft pictures
   // Painted in advance from Flightradar24's open aircraft models (GPL-2.0), so that nothing has
   // to be drawn in 3D here. planes/<model>-<airline>-<style>-<direction>.webp
@@ -1293,13 +1369,17 @@ AIC:'a319 a321 a359 b772 b773 b788 b789 b744',ASL:'a319 a332 b737 atr42 e190',AU
   var pictures = {}, order = [];
   function picture(p, d, style, faceEast) {
     var code = /^[A-Z]{3}\d/.test(p.call) ? p.call.slice(0, 3) : '', name = modelFor(d.type, d.shape), way = faceEast ? 'e' : 'w', flat = style === 'line' || style === 'plan';
-    var own = FLEET[code] && (name === 'a320' || FLEET[code].split(' ').indexOf(name) >= 0), key = [name].concat(flat ? [] : own ? code : 'plain', style, way).join('-'), pic = pictures[key];
+    var own = FLEET[code] && (name === 'a320' || FLEET[code].split(' ').indexOf(name) >= 0), key = [name].concat(flat ? [] : own ? code : 'plain', style, way).join('-'), photo = flat ? '' : photoOf(p, name, way, d.type);
+    if (photo && missing[photo] > Date.now() - 600000) photo = '';
+    if (photo) key = photo;
+    var pic = pictures[key];
     if (pic && !(pic.failed && Date.now() - pic.at > 60000)) return pic;
     if (!pic) { order.push(key); if (order.length > 12) delete pictures[order.shift()]; }
     pic = pictures[key] = { at: Date.now() };
     var ends = ENDS[name + '-line-' + way], im = pic.img = new Image(), url = 'planes/' + key + '.webp';
     if (ends) { pic.x0 = ends[0]; pic.x1 = ends[1]; }
     function done() { sceneAt = 0; showPictures(); render(); }
+    if (photo) { loadPhoto(pic, photo, done, function () { delete pictures[key]; order.splice(order.indexOf(key), 1); done(); }); return pic; }
     im.onload = function () { pic.url = im.src; done(); };
     var tries = 0;                     // weak Wi-Fi: ask again before settling for the simple drawing
     im.onerror = function () { if (++tries > 3) { pic.failed = true; done(); } else setTimeout(function () { im.src = url + '?' + tries; }, tries * 1500); };
@@ -2557,7 +2637,7 @@ AIC:'a319 a321 a359 b772 b773 b788 b789 b744',ASL:'a319 a332 b737 atr42 e190',AU
     text('clock', timeFmt.format(now));
     text('date', dateFmt.format(now));
     var ok = now - lastGood < LOST, early = now - startedAt < 30000;
-    text('sky', ok ? 'Scanning ' + RADIUS + ' NM around ' + PLACE : early ? 'Connecting to the flight feed' : 'No signal, trying again');
+    text('sky', ok ? 'Scanning ' + RADIUS + ' NM around ' + PLACE : early ? 'Connecting to the flight feed' : used ? 'Free flight feed is at its limit, trying again' : 'No signal, trying again');
     $('sDot').setAttribute('fill', ok ? 'var(--live)' : 'var(--warn)');
 
     var list = ok ? around.slice(0, 40) : [], seen = {}, taken = [], named = 0, k = g.r / g.span, box = $('near');

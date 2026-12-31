@@ -3,7 +3,7 @@
 A gallery-style live display of the aircraft flying over your home, for TVs, monitors, tablets and phones. It fills the whole screen, wide or upright.
 One static `index.html`: no build step, no server.
 
-**Slow device?** Fire Sticks and older computers can use the light version, https://externalflightslight.pages.dev. It has the same styles and options, with the aircraft pictures painted in advance. Its page is in [`light/`](light/index.html).
+**Slow device?** Fire Sticks and older computers can use the light version, https://externalflightslight.pages.dev. It has the same styles and options, built for weaker hardware. Its page is in [`light/`](light/index.html).
 
 ## Try it
 
@@ -57,11 +57,11 @@ When nothing is in range, a large clock takes over. Beside it is the empty circl
 
 ## Aircraft
 
-Each aircraft is drawn in your browser from a 3D model of its type, painted in its airline's livery. About 37 airlines have their full livery; the rest get a plain scheme in the airline's colours or a neutral one. Special one-off paint jobs are not covered. A type without its own model uses the closest one.
+The aircraft are real photographs from Wikimedia Commons, cut out from their background and levelled, showing the airline's own livery on that type. They are in [`photos/`](photos/), with every photographer and licence in [`photos/credits.html`](photos/credits.html).
 
-A model is 1 to 8 MB and downloads the first time that type appears. If the TV has no WebGL, or a model cannot be loaded, a simpler drawing is shown.
+If there is no photo of an airline's exact type, its nearest size is shown in the same livery (an A321 for an A320, for example). If there is none of the airline at all, a plain white aircraft of that type or size is used. Special one-off paint jobs are not covered. A photo is never mirrored, because the airline's name would read backwards, so where only one side was available the plane may face the other way.
 
-The light version downloads a finished picture of about 25 KB per aircraft instead, and needs no WebGL. An airline flying a type it is not known for shows as a plain white aircraft there. The pictures are served from the light site and are not kept in this repository.
+Only when no photo fits is the aircraft drawn from a 3D model, or, in the light version, shown as a picture made from one. The blueprint style always uses the models, as line drawings.
 
 ## Options
 
@@ -84,14 +84,16 @@ Combine with `&`.
 
 ## Data and limits
 
-- Positions: [adsb.lol](https://adsb.lol) (ODbL), then [AvioADSB](https://avioadsb.org) (CC BY-NC 4.0, non-commercial use only).
+- Positions: [FlyItalyADSB](https://flyitalyadsb.com) (CC BY-SA 4.0) on externalflights.pages.dev and its light version, then [adsb.lol](https://adsb.lol) (ODbL), then [AvioADSB](https://avioadsb.org) (CC BY-NC 4.0, non-commercial use only).
 - Aircraft and routes: [hexdb.io](https://hexdb.io), then [adsbdb.com](https://www.adsbdb.com).
 - Place search: [Open-Meteo](https://open-meteo.com) with [GeoNames](https://www.geonames.org) data (CC BY 4.0), and [postcodes.io](https://postcodes.io) for UK postcodes. They receive only what is typed in the search box.
 - Coastlines: [Natural Earth](https://www.naturalearthdata.com) (public domain), loaded from cdn.jsdelivr.net by the map views.
-- Aircraft shapes: [Flightradar24/fr24-3d-models](https://github.com/Flightradar24/fr24-3d-models), many originally from FlightGear (GPL-2.0), loaded from cdn.jsdelivr.net and not included here.
+- Aircraft photographs: [Wikimedia Commons](https://commons.wikimedia.org), under the licences named in [`photos/credits.html`](photos/credits.html) (CC BY, CC BY-SA, CC0 or public domain). The cut-outs are offered under the same licence as each original.
+- Aircraft shapes for the drawings: [Flightradar24/fr24-3d-models](https://github.com/Flightradar24/fr24-3d-models), many originally from FlightGear (GPL-2.0), loaded from cdn.jsdelivr.net and not included here.
+- The FlyItalyADSB key is never in this repository or in the page. [`light/_worker.js`](light/_worker.js), a small helper on Cloudflare Pages, adds it from a secret named `FLIGHT_KEY` in the `externalflightslight` project and serves both sites. A copy hosted anywhere else skips it and uses the other feeds.
 - adsb.lol and hexdb.io do not allow direct browser access, so they are read through the public relay `proxy.cors.dev`. The relay sees the coordinates you use.
 - With planes in range it asks for new positions about every 4 seconds. In between, position, height and heading are carried forward every second from the last report, so those are estimates until the next one. With an empty sky it asks every 8 to 30 seconds and looks up to 100 NM out, so a plane shows as soon as it crosses the edge.
-- The free feeds have daily limits (adsb.lol: 500 requests a day per address). As they run low, updates slow down. When they run out, the page says "No signal" until they answer again. Your own `key` or `feed` avoids this and refreshes every 2 seconds.
+- The free feeds have daily limits (adsb.lol: 500 requests a day per address). As they run low, updates slow down. When they run out, the page says so and tries again about once a minute. FlyItalyADSB allows 300,000 requests a month, so the page spreads them over the days that are left. Your own `key` or `feed` avoids this and refreshes every 2 seconds.
 - On a computer, the [Chrome extension](extension/README.md) reads [adsb.fi](https://adsb.fi) directly, about every 2 seconds and with no published daily limit. [Download it](https://github.com/SuperSwatted/flights/raw/main/overhead-extension.zip).
 
 Airline names and marks belong to their owners. This project is not affiliated with any airline or display maker.
