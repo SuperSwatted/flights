@@ -1,6 +1,6 @@
 # Overhead
 
-A gallery-style live display of the aircraft flying over your home, made for a 16:9 TV.
+A gallery-style live display of the aircraft flying over your home, for TVs, monitors, tablets and phones. It fills the whole screen, wide or upright.
 One static `index.html`: no build step, no server.
 
 ## Try it
@@ -9,12 +9,27 @@ Open the page with `?demo=1` for sample flights.
 
 ## Views
 
-Seventeen views. Change view with the left and right arrow keys, a swipe, or the buttons that appear when the cursor moves.
-Keys 1 to 9 jump to the first nine. Press A, or use `?view=auto`, to rotate through them all.
+Seventeen styles, each in light and dark. Move the cursor, tap the screen or press Enter (OK on a TV remote) for the controls:
+
+- **Styles** opens a page with a picture of each style. "Change by itself" rotates through them all.
+- **Scan range** goes from 1 to 100 nautical miles.
+- **Light, Dark or Original**. Original shows each style in its own colours.
+
+Choices are remembered on that device.
+
+| Key | What it does |
+|---|---|
+| Left, right (or swipe) | Previous or next style |
+| Enter, up, down | Open the chooser; arrows move, Enter picks, Escape or Back closes |
+| + and - | Larger or smaller scan range |
+| T | Swap light and dark |
+| 1 to 9 | The first nine styles |
+| A | Rotate through the styles |
+| F or double-click | Full screen |
 
 | `?view=` | What it shows |
 |---|---|
-| `gallery` | Route, aircraft in its airline’s colours, telemetry and a small radar, on black (default) |
+| `gallery` | Route, aircraft in its airline’s colours, telemetry and a small radar, on black or white (default) |
 | `splitflap` | One flight on split-flap tiles |
 | `led` | One flight on a dot-matrix board |
 | `poster` | An illustrated poster whose sky follows the real time of day |
@@ -22,8 +37,8 @@ Keys 1 to 9 jump to the first nine. Press A, or use `?view=auto`, to rotate thro
 | `duo` | Two aircraft sharing one poster |
 | `routemap` | The route on a map, flown and still to fly |
 | `track` | One flight you follow, with an estimated landing time |
-| `departures` | The nearest eight as an amber airport table |
-| `board` | The nearest seven on split-flap tiles |
+| `departures` | The nearest flights as an airport table, as many as fit |
+| `board` | The nearest flights on split-flap tiles, as many as fit |
 | `flightmap` | Every known route crossing above you |
 | `runway` | Arrivals and departures at the busiest nearby airport |
 | `tower` | Flight strips, coloured by climb and descent |
@@ -32,7 +47,9 @@ Keys 1 to 9 jump to the first nine. Press A, or use `?view=auto`, to rotate thro
 | `spotter` | A numbered card for each aircraft |
 | `kids` | Where it is going, in big words |
 
-Every view shows the date and time (UK time) in a corner. When nothing is in range, all views fade to a clock.
+Every view shows the date and time (UK time) in a corner.
+
+When nothing is in range, a large clock takes over. Beside it is the empty circle being scanned, with the real planes outside it drawn to scale and an estimate of when the next one arrives.
 
 ## Aircraft
 
@@ -47,18 +64,17 @@ Combine with `&`.
 | Option | Meaning |
 |---|---|
 | `lat`, `lon` | Centre point (default: Halifax, UK) |
-| `radius` | Range in nautical miles, 1 to 100 (default 15) |
+| `radius` | Range in nautical miles, 1 to 100 (default 15, or your last choice) |
+| `theme=light`, `dark` or `auto` | Colours (`auto` is Original) |
 | `name` | Label for your location |
 | `mode=closest` | Stay on the nearest aircraft instead of cycling every 12 seconds |
 | `track=EZY12AB` | Flight for the `track` view, by callsign, wherever it is. Many airlines fly under a callsign that differs from the ticket number |
 | `who=Papa` | Name to show for it: “Papa lands in 2 h 5 min” |
 | `every=3` | Minutes on each view when rotating (default 3) |
 | `sky=day`, `dusk` or `night` | Fix the sky in the illustrated views |
-| `demo=1`, `demo=standby` | Sample flights, or the clock |
+| `demo=1`, `demo=standby` | Sample flights, or the no-planes clock |
 | `key` | Your airplanes.live API key. Keep it in the TV's bookmark, never in this repository |
 | `feed` | Your own readsb-format JSON feed |
-
-Double-click or press F for full screen.
 
 ## Data and limits
 
@@ -67,7 +83,8 @@ Double-click or press F for full screen.
 - Coastlines: [Natural Earth](https://www.naturalearthdata.com) (public domain), loaded from cdn.jsdelivr.net by the map views.
 - Aircraft shapes: [Flightradar24/fr24-3d-models](https://github.com/Flightradar24/fr24-3d-models), many originally from FlightGear (GPL-2.0), loaded from cdn.jsdelivr.net and not included here.
 - adsb.lol and hexdb.io do not allow direct browser access, so they are read through the public relay `proxy.cors.dev`. The relay sees the coordinates you use.
-- The free feeds have daily limits. When they run out, the page says "NO SIGNAL" until they answer again.
+- With planes in range it asks for new positions about every 4 seconds. In between, position, height and heading are carried forward every second from the last report, so those are estimates until the next one. With an empty sky it asks every 8 to 30 seconds and looks up to 100 NM out, so a plane shows as soon as it crosses the edge.
+- The free feeds have daily limits (adsb.lol: 500 requests a day per address). As they run low, updates slow down. When they run out, the page says "No signal" until they answer again. Your own `key` or `feed` avoids this and refreshes every 2 seconds.
 
 Airline names and marks belong to their owners. This project is not affiliated with any airline or display maker.
 Not for navigation or safety use.
